@@ -470,6 +470,24 @@ class EngineTests(unittest.TestCase):
             engine.submit_review(str(self.project), task['task_id'], reviewer['lease_token'],
                                  'PASS', {'Screenshot checked': 'Inspected'}, owner_report=self.owner_report())
 
+    def test_video_requires_reviewer_inspection_note_before_pass(self):
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        video = self.project / 'journey.mp4'
+        video.write_bytes(b'video fixture')
+        task = engine.create_task(str(self.project), 'Journey', ['Video checked'], 1)
+        worker = engine.claim_task(str(self.project), task['task_id'], 'worker', 'claude-code')
+        engine.submit_report(str(self.project), task['task_id'], worker['lease_token'],
+                             'Journey ready', 'manual inspection', media_paths=['journey.mp4'])
+        reviewer = engine.claim_task(str(self.project), task['task_id'], 'reviewer', 'codex')
+        video_id = engine.report_preflight(str(self.project), task['task_id'], reviewer['lease_token'])['media'][0]['media_id']
+        with self.assertRaisesRegex(engine.ClaudexError, 'inspection notes'):
+            engine.submit_review(str(self.project), task['task_id'], reviewer['lease_token'],
+                                 'PASS', {'Video checked': 'Observed'}, owner_report=self.owner_report())
+        saved = engine.submit_review(str(self.project), task['task_id'], reviewer['lease_token'],
+                                     'PASS', {'Video checked': 'Observed'}, owner_report=self.owner_report(),
+                                     video_inspection={video_id: 'Reviewed the full journey externally'})
+        self.assertEqual(saved['status'], 'PASSED')
+
 
 if __name__ == '__main__':
     unittest.main()

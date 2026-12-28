@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.6'
+VERSION = '2.0.0-dev.7'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Coding in progress',
@@ -568,7 +568,8 @@ def _render_owner_report(project, task, verdict, report, media):
     return '\n'.join(lines)
 
 
-def submit_review(project_path, task_id, lease_token, verdict, evidence, repair_instruction='', owner_report=None):
+def submit_review(project_path, task_id, lease_token, verdict, evidence, repair_instruction='', owner_report=None,
+                  video_inspection=None):
     project = git_root(project_path)
     if verdict not in ('PASS', 'FAIL'):
         raise ClaudexError('Verdict must be PASS or FAIL')
@@ -588,6 +589,11 @@ def submit_review(project_path, task_id, lease_token, verdict, evidence, repair_
             raise ClaudexError('PASS requires evidence for every frozen criterion')
         if verdict == 'PASS':
             media = worker_report.get('media', [])
+            videos = {item['media_id'] for item in media if item['mime'].startswith('video/')}
+            video_inspection = video_inspection or {}
+            if videos != set(video_inspection) or any(not isinstance(value, str) or not value.strip()
+                                                       for value in video_inspection.values()):
+                raise ClaudexError('PASS requires inspection notes for every report video')
             fetched = {row['media_id'] for row in db.execute(
                 'SELECT media_id FROM review_fetches WHERE task_id=? AND lease_digest=?',
                 (task_id, _digest(lease_token)))}
@@ -600,7 +606,8 @@ def submit_review(project_path, task_id, lease_token, verdict, evidence, repair_
                 if _file_digest(path) != item['sha256']:
                     raise ClaudexError('Report media changed after submission')
         owner_text = _render_owner_report(project, task, verdict, owner_report, worker_report.get('media', []))
-        review = {'verdict': verdict, 'evidence': evidence, 'repair_instruction': repair_instruction,
+        review = {'verdict': verdict, 'evidence': evidence, 'video_inspection': video_inspection or {},
+                  'repair_instruction': repair_instruction,
                   'owner_report': owner_report, 'owner_report_text': owner_text}
         status = 'PASSED' if verdict == 'PASS' else 'READY'
         db.execute('UPDATE tasks SET status=?,review=?,updated_at=? WHERE id=?',

@@ -2,7 +2,7 @@
 
 Claudex coordinates an owner, a planner/reviewer, and a coding worker through a local MCP queue. This implementation has its own SQLite data directory. It does not import the v1 database or modify the v1 repository.
 
-**Version:** `2.0.0-dev.6` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.6`.
+**Version:** `2.0.0-dev.7` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.7`.
 
 ## Workflow
 
@@ -46,7 +46,7 @@ The tests exercise stdio and HTTP MCP calls, role rejection, plan history, lease
 ## Current limits
 
 - The HTTP server stays available, but no adapter automatically resumes an exited Codex, Claude Code, Cursor, Copilot CLI, or OpenCode conversation. A client must reconnect and reclaim its task after lease expiry.
-- Video files are accepted as evidence paths and hashes; the MCP image fetch tool does not inspect videos. A reviewer must inspect the video separately before asserting evidence.
+- Video files are accepted as evidence paths and hashes; the MCP image fetch tool does not inspect videos. A reviewer must inspect each video separately and submit a concrete `video_inspection` note for its media ID before PASS. The server cannot verify that the video was actually watched.
 - The owner report format is structurally required. Automated checks cannot prove the prose is accurate or actually in the owner's language.
 - Plugin host installation and automatic updates have not been verified in all five clients. Do not replace a working v1 setup solely on this development build.
 

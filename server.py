@@ -217,10 +217,12 @@ def get_report_image(project_path: str, task_id: str, lease_token: str, media_id
 
 @mcp.tool()
 def submit_review(project_path: str, task_id: str, lease_token: str, verdict: str,
-                  evidence: dict[str, str], owner_report: dict, repair_instruction: str = '') -> dict:
+                  evidence: dict[str, str], owner_report: dict, repair_instruction: str = '',
+                  video_inspection: dict[str, str] | None = None) -> dict:
     """Reviewer decision. PASS needs evidence for each frozen criterion."""
     _identity(project_path, ('reviewer',))
-    return engine.submit_review(project_path, task_id, lease_token, verdict, evidence, repair_instruction, owner_report)
+    return engine.submit_review(project_path, task_id, lease_token, verdict, evidence,
+                                repair_instruction, owner_report, video_inspection)
 
 
 @mcp.tool()
