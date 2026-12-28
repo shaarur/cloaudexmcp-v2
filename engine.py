@@ -13,7 +13,7 @@ from contextlib import contextmanager, closing
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.15'
+VERSION = '2.0.0-dev.16'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Worker has claimed task',
@@ -74,6 +74,10 @@ def database():
         CREATE TABLE IF NOT EXISTS plan_notes (
           id INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT NOT NULL,
           note TEXT NOT NULL, source TEXT NOT NULL, created_at REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS plan_attachments (
+          id TEXT PRIMARY KEY, project TEXT NOT NULL, filename TEXT NOT NULL,
+          source TEXT NOT NULL, mime_type TEXT NOT NULL, sha256 TEXT NOT NULL,
+          size INTEGER NOT NULL, content BLOB NOT NULL, created_at REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS access_keys (
           digest TEXT PRIMARY KEY, project TEXT NOT NULL, role TEXT NOT NULL,
           agent TEXT, created_at REAL NOT NULL, revoked_at REAL);
@@ -369,6 +373,59 @@ def record_plan_note(project_path, note, source):
         cursor = db.execute('INSERT INTO plan_notes(project,note,source,created_at) VALUES(?,?,?,?)',
                             (project, note.strip(), source.strip(), time.time()))
     return {'note_id': cursor.lastrowid, 'recorded': True}
+
+
+def record_plan_attachment(project_path, file_path, source):
+    """Archive a bounded owner source in SQLite so database backup includes it."""
+    project = git_root(project_path)
+    path = Path(file_path)
+    if not path.is_absolute() or not path.is_file() or not source.strip():
+        raise ClaudexError('Provide an existing absolute attachment path and its source')
+    with path.open('rb') as handle:
+        content = handle.read(16 * 1024 * 1024 + 1)
+    if len(content) > 16 * 1024 * 1024:
+        raise ClaudexError('Plan attachment exceeds 16 MiB; provide a smaller source file')
+    attachment_id = secrets.token_hex(8)
+    mime = mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
+    digest = hashlib.sha256(content).hexdigest()
+    with database() as db:
+        if not db.execute('SELECT 1 FROM projects WHERE path=?', (project,)).fetchone():
+            raise ClaudexError('Project is not linked')
+        db.execute('INSERT INTO plan_attachments VALUES(?,?,?,?,?,?,?,?,?)',
+                   (attachment_id, project, path.name, source.strip(), mime, digest,
+                    len(content), content, time.time()))
+    return {'attachment_id': attachment_id, 'filename': path.name, 'sha256': digest,
+            'size': len(content), 'archived': True}
+
+
+def list_plan_attachments(project_path):
+    project = git_root(project_path)
+    with database() as db:
+        return [dict(row) for row in db.execute(
+            'SELECT id AS attachment_id,filename,source,mime_type,sha256,size,created_at '
+            'FROM plan_attachments WHERE project=? ORDER BY created_at,id', (project,))]
+
+
+def export_plan_attachment(project_path, attachment_id, destination):
+    """Export one archived source to a new file within the bound Git project."""
+    project = git_root(project_path)
+    path = Path(destination)
+    if not path.is_absolute() or not path.resolve().is_relative_to(Path(project)) or not path.parent.is_dir():
+        raise ClaudexError('Choose a new destination file within this Git project')
+    with database() as db:
+        row = db.execute('SELECT filename,sha256,content FROM plan_attachments WHERE project=? AND id=?',
+                         (project, attachment_id)).fetchone()
+        if not row:
+            raise ClaudexError('Plan attachment not found in this project')
+        content = row['content']
+    if hashlib.sha256(content).hexdigest() != row['sha256']:
+        raise ClaudexError('Archived attachment hash does not match')
+    try:
+        with path.open('xb') as handle:
+            handle.write(content)
+    except FileExistsError:
+        raise ClaudexError('Choose a new destination file; existing files are not overwritten') from None
+    return {'attachment_id': attachment_id, 'exported_path': str(path), 'sha256': row['sha256']}
 
 
 def revise_plan(project_path, agreed_plan, source):

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "claudex-mcp-v2",
-  "version": "2.0.0-dev.15",
+  "version": "2.0.0-dev.16",
   "description": "Independent local Claudex MCP engine and guided menu.",
   "author": {"name": "shaarur"},
   "repository": "https://github.com/shaarur/cloaudexmcp-v2"

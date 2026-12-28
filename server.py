@@ -69,6 +69,27 @@ def record_plan_note(project_path: str, note: str, source: str) -> dict:
 
 
 @mcp.tool()
+def record_plan_attachment(project_path: str, file_path: str, source: str) -> dict:
+    """Owner/reviewer-only: archive a source file up to 16 MiB with the plan ledger."""
+    _identity(project_path, ('owner', 'reviewer'))
+    return engine.record_plan_attachment(project_path, file_path, source)
+
+
+@mcp.tool()
+def list_plan_attachments(project_path: str) -> list[dict]:
+    """Owner/reviewer-only: list archived plan source metadata."""
+    _identity(project_path, ('owner', 'reviewer'))
+    return engine.list_plan_attachments(project_path)
+
+
+@mcp.tool()
+def export_plan_attachment(project_path: str, attachment_id: str, destination: str) -> dict:
+    """Owner/reviewer-only: recover a plan source into a new project file."""
+    _identity(project_path, ('owner', 'reviewer'))
+    return engine.export_plan_attachment(project_path, attachment_id, destination)
+
+
+@mcp.tool()
 def revise_plan(project_path: str, agreed_plan: str, source: str) -> dict:
     """Owner-only approved plan revision, available after active work is resolved."""
     _identity(project_path, ('owner',))

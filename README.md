@@ -1,13 +1,15 @@
 # Claudex MCP v2
 
+Documentation: [English](README.md) · [Bahasa Melayu](README.ms.md) · [Bahasa Indonesia](README.id.md)
+
 Claudex coordinates an owner, a planner/reviewer, and a coding worker through a local MCP queue. This implementation has its own SQLite data directory. It does not import the v1 database or modify the v1 repository.
 
-**Version:** `2.0.0-dev.15` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.15`.
+**Version:** `2.0.0-dev.16` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.16`.
 
 ## Workflow
 
 1. The owner links a Git project, assigns the reviewer and worker, and saves the approved plan. Binding IDs are `codex`, `claude-code`, `copilot-cli`, `cursor`, and `opencode`. Client integration for each host still needs verification.
-2. The reviewer preserves discussion and decisions in the plan ledger, then creates a short task ID with frozen acceptance criteria.
+2. The reviewer preserves discussion and decisions in the plan ledger, archives owner-supplied files up to 16 MiB with `record_plan_attachment`, then creates a short task ID with frozen acceptance criteria.
 3. The worker claims the task, renews its 15-minute lease during work, commits code, and submits checks, blockers, and optional image/video paths. Scope questions go to the reviewer through the task report.
 4. The reviewer claims the report, fetches required images, checks each criterion, and records PASS or FAIL. FAIL includes a scoped repair instruction returned on the worker's next claim. A full report in the owner's language is saved with the decision; image links and the evidence folder are included when present.
 5. The dashboard shows project, coding, review and completed-task status. It refreshes every three seconds, with Simple and Advanced views. An expired lease is shown as needing an agent to resume; the server cannot assert that an AI client's chat process is alive.
@@ -57,9 +59,3 @@ The tests exercise stdio and HTTP MCP calls, role rejection, plan history, lease
 - Video files are accepted as evidence paths and hashes; the MCP image fetch tool does not inspect videos. A reviewer must inspect each video separately and submit a concrete `video_inspection` note for its media ID before PASS. The server cannot verify that the video was actually watched.
 - The owner report format is structurally required. Automated checks cannot prove the prose is accurate or actually in the owner's language.
 - Plugin host installation and automatic updates have not been verified in all five clients. Do not replace a working v1 setup solely on this development build.
-
-## Bahasa Melayu / Indonesia
-
-**Melayu:** Claudex menyimpan pelan owner, membahagi kerja kepada reviewer dan coding worker, serta memaparkan status projek pada dashboard. Mulakan dengan `python admin.py bootstrap-owner`, jalankan `python launcher.py --http`, kemudian buka `http://127.0.0.1:8765/`. Reviewer memberi arahan kerja; worker tidak meminta keputusan skop terus daripada owner.
-
-**Indonesia:** Claudex menyimpan rencana pemilik, membagi tugas kepada reviewer dan coding worker, serta menampilkan status proyek pada dashboard. Jalankan `python admin.py bootstrap-owner`, lalu `python launcher.py --http`, dan buka `http://127.0.0.1:8765/`. Reviewer memberikan instruksi kerja; worker mengirim masalah cakupan kepada reviewer.

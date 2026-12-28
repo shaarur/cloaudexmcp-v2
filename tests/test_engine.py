@@ -87,6 +87,29 @@ class EngineTests(unittest.TestCase):
         with self.assertRaisesRegex(engine.ClaudexError, 'unique'):
             engine.create_task(str(self.project), 'Ambiguous', ['Same check', ' Same check '], 1)
 
+    def test_plan_attachment_survives_source_removal_and_database_restore(self):
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        source = Path(self.tmp.name) / 'owner-brief.txt'
+        source.write_bytes(b'Approved owner brief\n')
+        saved = engine.record_plan_attachment(str(self.project), str(source), 'owner discussion')
+        source.unlink()
+        listed = engine.list_plan_attachments(str(self.project))
+        self.assertEqual(listed[0]['attachment_id'], saved['attachment_id'])
+        self.assertNotIn('content', listed[0])
+        backup = Path(self.tmp.name) / 'attachment-backup.sqlite3'
+        engine.backup_database(str(backup))
+        restored = Path(self.tmp.name) / 'attachment-restored'
+        engine.restore_database(str(backup), str(restored))
+        with patch.object(engine, 'DATA', restored):
+            export = self.project / 'exported-brief.txt'
+            with self.assertRaisesRegex(engine.ClaudexError, 'within this Git project'):
+                engine.export_plan_attachment(str(self.project), saved['attachment_id'],
+                                              str(Path(self.tmp.name) / 'outside.txt'))
+            engine.export_plan_attachment(str(self.project), saved['attachment_id'], str(export))
+            self.assertEqual(export.read_bytes(), b'Approved owner brief\n')
+            with self.assertRaisesRegex(engine.ClaudexError, 'new destination'):
+                engine.export_plan_attachment(str(self.project), saved['attachment_id'], str(export))
+
     def test_reviewer_and_worker_must_be_distinct(self):
         with self.assertRaisesRegex(engine.ClaudexError, 'different agents'):
             engine.configure_agents(str(self.project), 'codex', 'codex', 'Owner plan')
@@ -449,6 +472,9 @@ class EngineTests(unittest.TestCase):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
         task = engine.create_task(str(self.project), 'Work', ['Works'], 1)
         worker_key = engine.issue_role_token(str(self.project), 'worker')['client_token']
+        source = Path(self.tmp.name) / 'owner-note.txt'
+        source.write_text('Private source', encoding='utf-8')
+        engine.record_plan_attachment(str(self.project), str(source), 'owner source')
 
         async def inspect():
             params = StdioServerParameters(command=sys.executable,
@@ -460,6 +486,9 @@ class EngineTests(unittest.TestCase):
                     denied = await session.call_tool('delete_task',
                         {'project_path': str(self.project), 'task_id': task['task_id'], 'owner_confirmed': True})
                     self.assertTrue(denied.isError)
+                    private = await session.call_tool('list_plan_attachments',
+                        {'project_path': str(self.project)})
+                    self.assertTrue(private.isError)
                     claim = await session.call_tool('claim_task',
                         {'project_path': str(self.project), 'task_id': task['task_id']})
                     self.assertFalse(claim.isError)
@@ -472,6 +501,9 @@ class EngineTests(unittest.TestCase):
                         {'project_path': str(self.project), 'task_id': task['task_id'],
                          'lease_token': 'fake', 'verdict': 'PASS', 'evidence': {}, 'owner_report': self.owner_report()})
                     self.assertTrue(denied.isError)
+                    visible = await session.call_tool('list_plan_attachments',
+                        {'project_path': str(self.project)})
+                    self.assertFalse(visible.isError)
         asyncio.run(inspect())
 
     def test_http_daemon_accepts_owner_and_rejects_unpaired_client(self):
