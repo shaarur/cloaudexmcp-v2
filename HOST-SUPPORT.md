@@ -4,7 +4,7 @@ The five names are selectable role bindings. That does not imply Claudex can con
 
 | Host | Claudex package path | Verified here | Session recovery |
 | --- | --- | --- | --- |
-| Codex | Local Agent Plugin marketplace `.agents/plugins/marketplace.json` | Plugin installed and version tool connected; installed package exercised with isolated role credentials | Not implemented |
+| Codex | Local Agent Plugin marketplace `.agents/plugins/marketplace.json` | Plugin installed and version tool connected; installed package exercised with isolated role credentials. Isolated `codex app-server` thread with one completed turn resumed after server restart | Claudex adapter not implemented; app-server protocol spike only |
 | Claude Code | Claude marketplace `.claude-plugin/marketplace.json` | Manifest written; CLI absent on this machine | Not implemented |
 | Cursor | Configure local MCP server using `launcher.py` or loopback HTTP | Not tested in host | Not implemented |
 | GitHub Copilot CLI | Configure MCP server where supported by installed version | Not tested in host | Not implemented |

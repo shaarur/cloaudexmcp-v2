@@ -13,10 +13,10 @@ from contextlib import contextmanager, closing
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.12'
+VERSION = '2.0.0-dev.13'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
-STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Coding in progress',
+STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Worker has claimed task',
                  'READY_FOR_REVIEW': 'Awaiting review', 'IN_REVIEW': 'Under review',
                  'PASSED': 'Completed', 'CANCELLED': 'Closed for plan change',
                  'NEEDS_HUMAN': 'Owner decision needed'}
