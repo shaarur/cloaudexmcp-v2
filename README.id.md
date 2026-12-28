@@ -2,7 +2,7 @@
 
 [English](README.md) · [Bahasa Melayu](README.ms.md) · **Bahasa Indonesia**
 
-Claudex mengoordinasikan pemilik, planner/reviewer, dan coding worker melalui antrean MCP lokal. Versi pengembangan saat ini adalah **2.0.0-dev.16**. Data v2 terpisah dari Claudex v1; tugas v1 tidak diimpor secara otomatis.
+Claudex mengoordinasikan pemilik, planner/reviewer, dan coding worker melalui antrean MCP lokal. Versi pengembangan saat ini adalah **2.0.0-dev.17**. Data v2 terpisah dari Claudex v1; tugas v1 tidak diimpor secara otomatis.
 
 ## Alur kerja
 
@@ -10,7 +10,7 @@ Claudex mengoordinasikan pemilik, planner/reviewer, dan coding worker melalui an
 2. Reviewer menyimpan diskusi dan keputusan pemilik di ledger, mengarsipkan lampiran hingga 16 MiB dengan `record_plan_attachment`, lalu membuat tugas ber-ID pendek dengan kriteria penerimaan yang dibekukan.
 3. Worker mengambil tugas, memperbarui lease selama bekerja, melakukan commit, dan mengirim laporan beserta bukti. Konflik cakupan atau akses dikirim kepada reviewer, bukan langsung kepada pemilik.
 4. Reviewer memeriksa commit, pengujian, gambar, dan video yang relevan. Reviewer menyimpan PASS atau FAIL dengan bukti untuk setiap kriteria. FAIL membawa instruksi perbaikan yang jelas bagi worker. Pemilik hanya diminta memutuskan hal yang memang memerlukan keputusan pemilik.
-5. Setelah keputusan resmi disimpan, reviewer mengirim laporan lengkap dalam bahasa pemilik. Laporan memuat kemajuan, pemeriksaan, bukti, alasan keputusan, langkah berikutnya, dan tindakan pemilik; bagian akhirnya adalah `Powered by ClaudexMcp Version 2.0.0-dev.16`.
+5. Setelah keputusan resmi disimpan, reviewer mengirim laporan lengkap dalam bahasa pemilik. Laporan memuat kemajuan, pemeriksaan, bukti, alasan keputusan, langkah berikutnya, dan tindakan pemilik; bagian akhirnya adalah `Powered by ClaudexMcp Version 2.0.0-dev.17`.
 
 Dashboard menampilkan proyek, tugas yang diambil, review, dan pekerjaan selesai dalam mode **Simple** atau **Advanced**. Data antrean diperbarui setiap tiga detik. Status tugas atau lease **tidak membuktikan** proses percakapan AI masih berjalan.
 
@@ -24,7 +24,7 @@ python admin.py bootstrap-owner
 python launcher.py --http
 ```
 
-Simpan credential pemilik yang hanya dicetak satu kali. Buka `http://127.0.0.1:8765/` lalu masukkan credential tersebut. Di Windows, `powershell -NoProfile -File scripts/install-daemon.ps1 -Port 8765` memasang daemon dan watchdog saat masuk ke komputer. Watchdog memulihkan **server**, bukan percakapan agent yang sudah berhenti.
+Simpan credential pemilik yang hanya dicetak satu kali. Buka `http://127.0.0.1:8765/` lalu masukkan credential tersebut. Di Windows, `powershell -NoProfile -File scripts/install-daemon.ps1 -Port 8765` memasang atau memperbarui daemon dan watchdog tanpa popup terminal saat masuk ke komputer. Untuk memperbaiki instalasi lama, jalankan perintah yang sama dengan port yang sudah digunakan. Watchdog memulihkan **server**, bukan percakapan agent yang sudah berhenti.
 
 Untuk plugin Codex, tambahkan marketplace dari checkout ini lalu jalankan `codex plugin add claudex-mcp-v2@shaarur-claudex`. Untuk Claude Code, jalankan `claude plugin marketplace add <path-checkout>` lalu `claude plugin install claudex-mcp-v2@shaarur-claudex`. Pada instalasi baru, jalankan `python <path-plugin>\launcher.py --prepare` sebelum koneksi MCP pertama jika `--doctor` menyatakan runtime belum siap. Sambungkan ulang host setelah instalasi atau pembaruan; panggil `get_server_version` untuk melihat versi **proses yang sedang berjalan**.
 

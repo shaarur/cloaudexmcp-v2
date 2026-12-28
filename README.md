@@ -4,7 +4,7 @@ Documentation: [English](README.md) · [Bahasa Melayu](README.ms.md) · [Bahasa 
 
 Claudex coordinates an owner, a planner/reviewer, and a coding worker through a local MCP queue. This implementation has its own SQLite data directory. It does not import the v1 database or modify the v1 repository.
 
-**Version:** `2.0.0-dev.16` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.16`.
+**Version:** `2.0.0-dev.17` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.17`.
 
 ## Workflow
 
@@ -28,7 +28,7 @@ python admin.py bootstrap-owner
 python launcher.py --http
 ```
 
-The bootstrap command prints a one-time owner credential. Save it securely; `python admin.py rotate-owner` recovers a lost credential and ends old dashboard sessions. Visit `http://127.0.0.1:8765/` and enter it to view the dashboard. `/health` reports the running version. On Windows, `powershell -NoProfile -File scripts/install-daemon.ps1 -Port 8765` installs a sign-in task and a one-minute health watchdog. The watchdog restarted the tested server after its process was stopped. It does not restart an exited AI chat session. On a fresh plugin installation, run `python <installed-plugin-path>\launcher.py --prepare` before the first MCP connection; creating the private runtime may exceed a client's connection timeout.
+The bootstrap command prints a one-time owner credential. Save it securely; `python admin.py rotate-owner` recovers a lost credential and ends old dashboard sessions. Visit `http://127.0.0.1:8765/` and enter it to view the dashboard. `/health` reports the running version. On Windows, `powershell -NoProfile -File scripts/install-daemon.ps1 -Port 8765` installs or updates the sign-in task and one-minute watchdog. Both scheduled actions use `pythonw.exe`, so they do not open terminal windows at sign-in. Run the same command with your existing port to repair an older installation; a different server path or port is rejected. The watchdog restarted the tested server after its process was stopped. It does not restart an exited AI chat session. On a fresh plugin installation, run `python <installed-plugin-path>\launcher.py --prepare` before the first MCP connection; creating the private runtime may exceed a client's connection timeout.
 
 Before a version change, save a consistent SQLite backup with `python admin.py backup C:\path\to\claudex-backup.sqlite3`. It includes owner and role credentials, so store it privately. `python admin.py restore C:\path\to\claudex-backup.sqlite3 C:\path\to\new-empty-data-dir` verifies and restores into a **new** data directory; it refuses to overwrite the active store. Point `CLAUDEX_V2_DATA` at the restored directory only after stopping the server and checking the backup. This operation does not switch a running client automatically.
 

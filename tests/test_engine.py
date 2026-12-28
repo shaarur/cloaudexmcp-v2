@@ -218,6 +218,20 @@ class EngineTests(unittest.TestCase):
             engine.authenticate_dashboard_session(session)
         engine.authenticate_owner_token(second)
 
+    def test_audit_events_omit_raw_credentials(self):
+        owner = engine.bootstrap_owner()
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        worker_key = engine.issue_role_token(str(self.project), 'worker')['client_token']
+        task = engine.create_task(str(self.project), 'Audit', ['Works'], 1)
+        worker = engine.claim_task(str(self.project), task['task_id'], 'worker', 'claude-code')
+        engine.submit_report(str(self.project), task['task_id'], worker['lease_token'], 'Done', 'Checked')
+        with engine.database() as db:
+            events = [row['payload'] for row in db.execute(
+                'SELECT payload FROM task_events WHERE task_id=? ORDER BY id', (task['task_id'],))]
+        self.assertTrue(events)
+        for secret in (owner, worker_key, worker['lease_token']):
+            self.assertNotIn(secret, ''.join(events))
+
     def test_backup_restores_committed_queue_without_overwriting_live_data(self):
         owner = engine.bootstrap_owner()
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
@@ -580,6 +594,32 @@ class EngineTests(unittest.TestCase):
         asyncio.run(inspect())
         process.terminate()
         process.wait(timeout=5)
+
+    def test_console_free_server_entry_starts_http_health(self):
+        if os.name != 'nt':
+            self.skipTest('Windows scheduled launcher')
+        with socket.socket() as probe:
+            probe.bind(('127.0.0.1', 0))
+            port = probe.getsockname()[1]
+        process = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'server-hidden.py'),
+                                    '--http', '--port', str(port)],
+            env=dict(os.environ, CLAUDEX_V2_DATA=str(self.data)),
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(60):
+                try:
+                    with urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=0.5) as reply:
+                        self.assertEqual(json.load(reply)['version'], engine.VERSION)
+                    break
+                except (OSError, TimeoutError):
+                    if process.poll() is not None:
+                        self.fail('Console-free server entry exited before health became ready')
+                    time.sleep(0.1)
+            else:
+                self.fail('Console-free server entry did not become healthy')
+        finally:
+            process.terminate()
+            process.wait(timeout=5)
 
     def test_report_image_fetch_is_recorded_before_pass(self):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')

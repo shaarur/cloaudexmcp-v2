@@ -3,7 +3,8 @@ param([int]$Port = 8765)
 $ErrorActionPreference = 'Stop'
 $task = Get-ScheduledTask -TaskName 'Claudex MCP v2' -ErrorAction Stop
 $expected = (Resolve-Path (Join-Path $PSScriptRoot '..\server.py')).Path
-if ($task.Actions.Arguments -notlike "*$expected*" -or $task.Actions.Arguments -notlike "*--port $Port*") {
+$expectedHidden = (Resolve-Path (Join-Path $PSScriptRoot 'server-hidden.py')).Path
+if (($task.Actions.Arguments -notlike "*$expected*" -and $task.Actions.Arguments -notlike "*$expectedHidden*") -or $task.Actions.Arguments -notlike "*--port $Port*") {
     throw 'Scheduled task does not match this Claudex server and port.'
 }
 try {
