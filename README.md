@@ -2,7 +2,7 @@
 
 Claudex coordinates an owner, a planner/reviewer, and a coding worker through a local MCP queue. This implementation has its own SQLite data directory. It does not import the v1 database or modify the v1 repository.
 
-**Version:** `2.0.0-dev.8` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.8`.
+**Version:** `2.0.0-dev.9` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.9`.
 
 ## Workflow
 

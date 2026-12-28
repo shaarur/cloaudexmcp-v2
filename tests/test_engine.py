@@ -310,7 +310,10 @@ class EngineTests(unittest.TestCase):
 
     def test_dashboard_poll_uses_read_only_connection(self):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        owner = engine.bootstrap_owner()
+        session = engine.create_dashboard_session(owner)
         with patch.object(engine, 'database', side_effect=AssertionError('write path used')):
+            engine.authenticate_dashboard_session(session)
             snapshot = engine.dashboard_snapshot()
         self.assertEqual(snapshot['totals']['projects'], 1)
 

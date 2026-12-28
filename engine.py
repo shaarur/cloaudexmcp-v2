@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.8'
+VERSION = '2.0.0-dev.9'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Coding in progress',
@@ -247,7 +247,7 @@ def create_dashboard_session(owner_token):
 def authenticate_dashboard_session(token):
     if not token:
         raise ClaudexError('Dashboard sign-in required')
-    with database() as db:
+    with dashboard_database() as db:
         found = db.execute('SELECT 1 FROM dashboard_sessions WHERE digest=? AND expires_at>?',
                            (_digest(token), time.time())).fetchone()
     if not found:
