@@ -8,11 +8,12 @@ import subprocess
 import time
 import hashlib
 import mimetypes
-from contextlib import contextmanager
+import shutil
+from contextlib import contextmanager, closing
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.11'
+VERSION = '2.0.0-dev.12'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Coding in progress',
@@ -126,6 +127,55 @@ def dashboard_database():
         yield db
     finally:
         db.close()
+
+
+def backup_database(destination):
+    """Make a consistent SQLite backup, including committed WAL changes."""
+    target = Path(destination).expanduser()
+    source = DATA / 'queue.sqlite3'
+    if not target.is_absolute() or target.exists() or not source.is_file():
+        raise ClaudexError('Choose a new absolute backup path after initializing Claudex')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + '.' + secrets.token_hex(4) + '.tmp')
+    try:
+        with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as original:
+            with closing(sqlite3.connect(temporary)) as backup:
+                original.backup(backup)
+                if backup.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                    raise ClaudexError('Backup integrity check failed')
+        if os.name != 'nt':
+            temporary.chmod(0o600)
+        if target.exists():
+            raise ClaudexError('Backup path already exists')
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return {'backup_path': str(target), 'contains_credentials': True}
+
+
+def restore_database(backup_path, new_data_directory):
+    """Restore into a new directory; never overwrite a running data store."""
+    source = Path(backup_path).expanduser()
+    target_dir = Path(new_data_directory).expanduser()
+    if not source.is_absolute() or not source.is_file() or not target_dir.is_absolute() or target_dir.exists():
+        raise ClaudexError('Provide an existing absolute backup and a new absolute data directory')
+    with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as backup:
+        if backup.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+            raise ClaudexError('Backup integrity check failed')
+    target_dir.mkdir(parents=True)
+    target = target_dir / 'queue.sqlite3'
+    try:
+        shutil.copyfile(source, target)
+        with closing(sqlite3.connect(target)) as restored:
+            if restored.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                raise ClaudexError('Restored database integrity check failed')
+        if os.name != 'nt':
+            target.chmod(0o600)
+    except Exception:
+        target.unlink(missing_ok=True)
+        target_dir.rmdir()
+        raise
+    return {'data_directory': str(target_dir), 'restored': True}
 
 
 def _row(row):

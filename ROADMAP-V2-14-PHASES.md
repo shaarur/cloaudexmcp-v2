@@ -4,7 +4,7 @@ Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `P
 
 ## Asas yang sudah ada
 
-- Enjin MCP tempatan `2.0.0-dev.11`, `stdio` dan Streamable HTTP, SQLite, binding owner/reviewer/worker, task pendek, kriteria beku, lease, review, laporan owner, dan dashboard Simple/Advanced.
+- Enjin MCP tempatan `2.0.0-dev.12`, `stdio` dan Streamable HTTP, SQLite, binding owner/reviewer/worker, task pendek, kriteria beku, lease, review, laporan owner, dan dashboard Simple/Advanced.
 - Plugin Codex dipasang dan `get_server_version` menjawab; pakej plugin terpasang lulus ujian berasingan dengan credential owner/reviewer/worker. Credential host Codex sebenar belum dipair. Lima nama agent boleh dipilih sebagai peranan, tetapi itu belum membuktikan lima host sudah diuji.
 - 23 ujian tempatan lulus; CI Windows/Linux Python 3.10/3.13 lulus pada commit `35f2384`; skor terverifikasi 95/100 untuk teras tempatan. Tiada jaminan chat agent hidup semula selepas proses klien keluar.
 
@@ -49,4 +49,11 @@ Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `P
 | 1. Asas keluaran dan inventori | PASS | `2.0.0-dev.10` pada enjin dan kedua-dua manifest ketika baseline; servis tempatan melapor versi sama; CI hijau; batasan host direkod dalam `HOST-SUPPORT.md` | Persediaan plugin kali pertama |
 | 2. Persediaan plugin kali pertama | PASS untuk aliran persediaan terdokumen | `--doctor` melapor ready; `--prepare` mengesahkan import sebelum menanda siap. Ujian data sementara: pemasangan sekitar 40 saat, sambungan MCP 1.07 saat; pakej plugin terpasang 1.37 saat. CI empat kombinasi lulus. | Persediaan tanpa langkah manual masih idea fasa 13; hook pemasangan tidak dijamin oleh semua host |
 | 3. Pairing peranan sebenar | DALAM PROSES | Pairing tiga peranan diuji pada pakej plugin dev.10 dengan data sementara; dev.11 menjawab melalui launcher terpasang. Sesi MCP Codex terbuka masih melapor proses dev.10 selepas pemasangan dev.11. | Uji reconnect dan pairing credential pada projek sebenar selepas owner memilih projek, peranan dan pelan |
-| 4–14 | BELUM MULA | Mengikut syarat lulus setiap fasa di atas | Jalankan kerja bebas sementara menunggu input owner untuk ujian host |
+| 4. Pelan owner dan skop | SEPARA | Plan revisions, notes, kriteria beku dan konflik diuji; lampiran sumber owner belum disalin ke ledger | Simpan lampiran tanpa membenarkan worker membaca fail luar projek secara bebas |
+| 5. Queue dan standby | PASS untuk queue tempatan | Claim/heartbeat/reclaim/credential rotation diuji; watchdog pernah memulihkan daemon selepas proses dihentikan | Resume chat host kekal fasa 11 |
+| 6. Blocker dan keputusan | PASS untuk state tempatan | Worker blocker pergi ke reviewer; reviewer sahaja boleh minta keputusan owner; jawapan owner kembali ke review | Uji host sebenar dalam fasa 3/12 |
+| 7. Bukti dan review | PASS untuk gate mekanikal | Imej mesti difetch, hash diperiksa semula, video memerlukan nota semakan, FAIL beri repair instruction | Ketepatan semakan agent tetap memerlukan pemeriksaan sebenar |
+| 8. Laporan owner | SEPARA | Report lengkap dan footer versi disimpan sebelum tool memulangkan hasil | Penghantaran kepada owner melalui host sebenar belum diuji |
+| 9. Dashboard data live | PASS untuk queue tempatan | Ujian API, browser desktop/mobile dan pembaikan status plan lama lulus | Status proses chat sebenar kekal fasa 11 |
+| 10. Keselamatan dan pemulihan data | DALAM PROSES | Origin luar ditolak pada `/mcp`; backup SQLite termasuk WAL serta restore ke direktori baharu lulus ujian | Audit credential file, deletion dan event; uji upgrade/rollback menggunakan backup |
+| 11–14 | BELUM MULA | Mengikut syarat lulus setiap fasa di atas | Teruskan kerja bebas; host tanpa akses kekal belum disahkan |

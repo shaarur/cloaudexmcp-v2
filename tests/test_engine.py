@@ -194,6 +194,25 @@ class EngineTests(unittest.TestCase):
             engine.authenticate_dashboard_session(session)
         engine.authenticate_owner_token(second)
 
+    def test_backup_restores_committed_queue_without_overwriting_live_data(self):
+        owner = engine.bootstrap_owner()
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        task = engine.create_task(str(self.project), 'Work', ['Works'], 1)
+        backup = Path(self.tmp.name) / 'private-backup.sqlite3'
+        result = engine.backup_database(str(backup))
+        self.assertTrue(result['contains_credentials'])
+        self.assertTrue(backup.is_file())
+        with self.assertRaisesRegex(engine.ClaudexError, 'new absolute backup'):
+            engine.backup_database(str(backup))
+        restored_data = Path(self.tmp.name) / 'restored-v2-data'
+        self.assertTrue(engine.restore_database(str(backup), str(restored_data))['restored'])
+        with patch.object(engine, 'DATA', restored_data):
+            engine.authenticate_owner_token(owner)
+            self.assertEqual(engine.list_tasks(str(self.project))[0]['task_id'], task['task_id'])
+            self.assertEqual(engine.get_project_context(str(self.project))['plan'], 'Owner plan')
+        with self.assertRaisesRegex(engine.ClaudexError, 'new absolute data directory'):
+            engine.restore_database(str(backup), str(restored_data))
+
     def test_plugin_keyring_is_bound_to_one_role(self):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
         reviewer_key = engine.issue_role_token(str(self.project), 'reviewer')['client_token']
@@ -446,6 +465,11 @@ class EngineTests(unittest.TestCase):
         with httpx.Client(base_url=endpoint) as browser:
             self.assertEqual(browser.get('/').status_code, 200)
             self.assertIn('Claudex Dashboard', browser.get('/').text)
+            init = {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',
+                    'params': {'protocolVersion': '2025-03-26', 'capabilities': {},
+                               'clientInfo': {'name': 'origin-test', 'version': '1'}}}
+            self.assertEqual(browser.post('/mcp', json=init, headers={
+                'Origin': 'https://evil.example', 'Accept': 'application/json, text/event-stream'}).status_code, 403)
             self.assertEqual(browser.get('/api/dashboard').status_code, 401)
             self.assertEqual(browser.post('/login', json={'token': 'wrong'}).status_code, 401)
             self.assertEqual(browser.post('/login', json={'token': owner_key},
