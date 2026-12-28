@@ -40,6 +40,8 @@ The [14-phase roadmap](ROADMAP-V2-14-PHASES.md) records the next implementation 
 
 For an existing local Codex marketplace installation, `codex plugin add claudex-mcp-v2@shaarur-claudex` installs the current package version. Start a new Codex session or reconnect the MCP server afterward; an open session can still show the older plugin process version through `get_server_version`.
 
+For Claude Code, add this checkout with `claude plugin marketplace add C:\dev\cloaudexmcp-v2`, then run `claude plugin install claudex-mcp-v2@shaarur-claudex`. Confirm the installed version and reconnect Claude Code before trusting the running MCP version.
+
 ## Verify
 
 ```powershell

@@ -1,5 +1,6 @@
 {
   "name": "shaarur-claudex",
+  "description": "Claudex MCP v2 local task and review workflow.",
   "owner": {"name": "shaarur"},
   "plugins": [
     {"name": "claudex-mcp-v2", "source": "./"}
