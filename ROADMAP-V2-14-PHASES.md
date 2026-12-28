@@ -6,7 +6,7 @@ Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `P
 
 - Enjin MCP tempatan `2.0.0-dev.11`, `stdio` dan Streamable HTTP, SQLite, binding owner/reviewer/worker, task pendek, kriteria beku, lease, review, laporan owner, dan dashboard Simple/Advanced.
 - Plugin Codex dipasang dan `get_server_version` menjawab; pakej plugin terpasang lulus ujian berasingan dengan credential owner/reviewer/worker. Credential host Codex sebenar belum dipair. Lima nama agent boleh dipilih sebagai peranan, tetapi itu belum membuktikan lima host sudah diuji.
-- 23 ujian tempatan lulus; CI Windows/Linux Python 3.10/3.13 terakhir lulus pada commit `34849ff` sebelum perubahan fasa 2; skor terverifikasi 95/100 untuk teras tempatan. Tiada jaminan chat agent hidup semula selepas proses klien keluar.
+- 23 ujian tempatan lulus; CI Windows/Linux Python 3.10/3.13 lulus pada commit `35f2384`; skor terverifikasi 95/100 untuk teras tempatan. Tiada jaminan chat agent hidup semula selepas proses klien keluar.
 
 ## Keputusan reka bentuk daripada kajian
 
@@ -38,7 +38,7 @@ Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `P
 ## Urutan dan kawalan kerja
 
 - Fasa 1–3 ialah asas pemasangan dan peranan. Fasa 4–8 ialah aliran dua agent. Fasa 9–10 memastikan owner melihat state sebenar dan data selamat. Fasa 11–13 menguji janji universal dan kemas kini. Fasa 14 ialah pintu keluaran.
-- Setiap fasa perlu rekod: baseline, perubahan, ujian, bukti, risiko dan status `PASS`, `FAIL` atau `BLOCKED`. Commit/push hanya selepas ujian lulus; jangan naikkan skor dengan mengubah rubrik.
+- Setiap fasa perlu rekod: baseline, perubahan, ujian, bukti, risiko dan status `PASS`, `FAIL` atau `BLOCKED`. Commit/push hanya selepas ujian lulus; jangan naikkan skor dengan mengubah rubrik. Kerja bebas boleh diteruskan apabila satu ujian host memerlukan input owner; fasa bergantung pada ujian itu tidak boleh ditanda `PASS`.
 - Fasa yang memerlukan akses host atau credential owner sebenar boleh menggunakan data ujian dahulu. Jika ujian host tidak tersedia, tandakan secara jelas; teruskan fasa bebas tanpa mereka-reka keputusan.
 - Jangan pindahkan task v1 ke v2 secara automatik. Import memerlukan reka bentuk migrasi, backup dan persetujuan owner tentang data yang dipindah.
 
@@ -47,5 +47,6 @@ Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `P
 | Fasa | Status | Bukti semasa | Seterusnya |
 | --- | --- | --- | --- |
 | 1. Asas keluaran dan inventori | PASS | `2.0.0-dev.10` pada enjin dan kedua-dua manifest ketika baseline; servis tempatan melapor versi sama; CI hijau; batasan host direkod dalam `HOST-SUPPORT.md` | Persediaan plugin kali pertama |
-| 2. Persediaan plugin kali pertama | DALAM PROSES | `--doctor` melapor ready; `--prepare` mengesahkan import sebelum menanda siap. Ujian data sementara: pemasangan sekitar 40 saat, sambungan MCP selepas itu 1.07 saat | Sahkan aliran pada plugin yang dipasang dalam host sebenar; persediaan tanpa langkah manual belum dibuktikan |
-| 3–14 | BELUM MULA | Mengikut syarat lulus setiap fasa di atas | Jalankan berurutan; tandakan `BLOCKED` hanya jika memerlukan akses host/credential yang belum tersedia |
+| 2. Persediaan plugin kali pertama | PASS untuk aliran persediaan terdokumen | `--doctor` melapor ready; `--prepare` mengesahkan import sebelum menanda siap. Ujian data sementara: pemasangan sekitar 40 saat, sambungan MCP 1.07 saat; pakej plugin terpasang 1.37 saat. CI empat kombinasi lulus. | Persediaan tanpa langkah manual masih idea fasa 13; hook pemasangan tidak dijamin oleh semua host |
+| 3. Pairing peranan sebenar | DALAM PROSES | Pairing tiga peranan diuji pada pakej plugin dev.10 dengan data sementara; dev.11 menjawab melalui launcher terpasang. Sesi MCP Codex terbuka masih melapor proses dev.10 selepas pemasangan dev.11. | Uji reconnect dan pairing credential pada projek sebenar selepas owner memilih projek, peranan dan pelan |
+| 4–14 | BELUM MULA | Mengikut syarat lulus setiap fasa di atas | Jalankan kerja bebas sementara menunggu input owner untuk ujian host |
