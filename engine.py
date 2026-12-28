@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.3'
+VERSION = '2.0.0-dev.4'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Coding in progress',
@@ -347,6 +347,8 @@ def create_task(project_path, title, criteria, phase, project_code=''):
     project = git_root(project_path)
     if not title.strip() or not criteria or not all(isinstance(x, str) and x.strip() for x in criteria):
         raise ClaudexError('Title and nonempty acceptance criteria are required')
+    if len({item.strip() for item in criteria}) != len(criteria):
+        raise ClaudexError('Acceptance criteria must be unique')
     if int(phase) < 1:
         raise ClaudexError('Phase must be positive')
     code = ''.join(c if c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' else '-'

@@ -81,6 +81,11 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(report['status'], 'PASSED')
         self.assertEqual(report['server_version'], engine.VERSION)
 
+    def test_duplicate_frozen_criteria_are_rejected(self):
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        with self.assertRaisesRegex(engine.ClaudexError, 'unique'):
+            engine.create_task(str(self.project), 'Ambiguous', ['Same check', ' Same check '], 1)
+
     def test_worker_blocker_goes_to_reviewer(self):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Initial plan')
         task = engine.create_task(str(self.project), 'Auth', ['Manual auth'], 1)
