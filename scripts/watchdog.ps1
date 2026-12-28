@@ -8,7 +8,9 @@ if ($task.Actions.Arguments -notlike "*$expected*" -or $task.Actions.Arguments -
 }
 try {
     $reply = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -TimeoutSec 3
-    if ($reply.status -eq 'ready') { return }
+    $manifest = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..')).Path 'plugin.json'
+    $expectedVersion = (Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).version
+    if ($reply.status -eq 'ready' -and $reply.version -eq $expectedVersion) { return }
 } catch { }
 if ($task.State -eq 'Running') { Stop-ScheduledTask -TaskName 'Claudex MCP v2' }
 Start-ScheduledTask -TaskName 'Claudex MCP v2'
