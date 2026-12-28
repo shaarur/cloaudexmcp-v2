@@ -1,0 +1,50 @@
+# Claudex MCP v2 — roadmap 14 fasa
+
+Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `PLAN-V2-NEXT.md`. Setiap fasa menghasilkan perubahan kecil yang boleh diuji; fasa berikutnya bermula hanya selepas ujian fasa semasa lulus. Kerja pada v2 tidak memindahkan data atau mengubah repositori v1.
+
+## Asas yang sudah ada
+
+- Enjin MCP tempatan `2.0.0-dev.10`, `stdio` dan Streamable HTTP, SQLite, binding owner/reviewer/worker, task pendek, kriteria beku, lease, review, laporan owner, dan dashboard Simple/Advanced.
+- Plugin Codex dipasang dan `get_server_version` menjawab; pakej plugin terpasang lulus ujian berasingan dengan credential owner/reviewer/worker. Credential host Codex sebenar belum dipair. Lima nama agent boleh dipilih sebagai peranan, tetapi itu belum membuktikan lima host sudah diuji.
+- 23 ujian tempatan lulus; CI Windows/Linux Python 3.10/3.13 lulus pada commit `34849ff`; skor terverifikasi 95/100 untuk teras tempatan. Tiada jaminan chat agent hidup semula selepas proses klien keluar.
+
+## Keputusan reka bentuk daripada kajian
+
+1. Kekalkan `stdio` untuk plugin setempat dan Streamable HTTP untuk daemon tempatan. Kedua-duanya ialah transport MCP standard. HTTP setempat mesti kekal di loopback, semak Origin dan perlukan credential bagi panggilan terlindung. Jangan tambah sambungan awam sehingga model authorization dan ujian keselamatannya siap. [Spesifikasi transport MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [panduan keselamatan MCP](https://modelcontextprotocol.io/docs/2025-11-25/tutorials/security/security_best_practices).
+2. Plugin mengagihkan MCP dan panduan aliran; queue Claudex kekal sumber rasmi status, keputusan dan bukti. Keupayaan resume chat mesti dibuktikan bagi setiap host. [Dokumentasi rasmi OpenAI tentang MCP plugin](https://developers.openai.com/plugins/concepts/mcp-server), [Codex app-server](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server).
+3. Claude Code menyokong pemasangan plugin melalui marketplace dan mekanisme kemas kini marketplace; kebanyakan marketplace pihak ketiga tidak mengaktifkan auto-update secara lalai. Pengguna perlu tahu versi terpasang dan versi proses berjalan secara berasingan. [Panduan pemasangan Claude Code](https://code.claude.com/docs/en/plugins/install).
+4. OpenCode dan Copilot CLI mempunyai konfigurasi MCP masing-masing. OpenCode boleh meneruskan request sebelum tool server perlahan tersedia; ini penting kerana penyediaan runtime Claudex kali pertama pernah melebihi 30 saat. Sediakan runtime sebelum menyambung, kemudian uji dalam host sebenar. [OpenCode MCP](https://opencode.ai/docs/mcp-servers), [Copilot CLI MCP](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference).
+5. Jangan naik taraf protokol atau SDK hanya kerana ada revisi lebih baharu. Uji rundingan versi dan keserasian klien yang dipilih. MCP task protocol dan resume perbualan host ialah perkara berbeza. [Spesifikasi transport MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [OpenCode MCP](https://opencode.ai/docs/mcp-servers).
+
+## Fasa pelaksanaan
+
+| Fasa | Hasil untuk owner | Kerja utama | Syarat lulus |
+| --- | --- | --- | --- |
+| 1. Asas keluaran dan inventori | Status sebenar jelas | Bekukan baseline, matriks host/transport, kemas kini dokumen dan ujian yang telah dibuktikan | Versi enjin, manifest, plugin dan servis sepadan; CI hijau; batasan dinyatakan |
+| 2. Persediaan plugin kali pertama | Plugin terus boleh sambung | Aliran `--prepare`, mesej ralat dan pemeriksaan runtime; ukur cold start | Pemasangan baharu tidak tamat masa pada host sasaran; kegagalan dependency memberi tindakan jelas |
+| 3. Pairing peranan sebenar | Owner pilih reviewer/worker dengan yakin | Pair owner/reviewer/worker dalam host Codex sebenar, rotasi dan penolakan silang peranan | Panggilan owner/reviewer/worker berjaya mengikut hak; worker tidak boleh ubah pelan atau keputusan review |
+| 4. Pelan owner dan skop | Tiada keputusan owner tertinggal | Ledger sumber perbincangan/attachment, perubahan pelan, kriteria beku dan konflik | Plan baharu tidak mengubah task aktif secara senyap; worker menerima arahan scoped dari reviewer sahaja |
+| 5. Queue dan standby | Kerja tidak hilang selepas gangguan | Claim, heartbeat, lease tamat, reclaim, idempotency, crash recovery | Task yang ditinggalkan boleh dituntut semula tanpa task pendua; daemon kekal tersedia |
+| 6. Aliran blocker dan keputusan | Owner ditanya hanya apabila perlu | Worker melapor blocker kepada reviewer; reviewer tentukan eskalasi atau arahan pembaikan | Konflik skop tidak menjadi `NEEDS_HUMAN` secara automatik; jawapan owner disimpan dan disalur semula |
+| 7. Bukti dan review | PASS/FAIL berasas | Semakan kod, imej, video, hash media, preflight, keputusan setiap kriteria | PASS ditolak jika bukti wajib tidak lengkap/berubah; FAIL membawa repair instruction yang tepat |
+| 8. Laporan owner | Progress mudah difahami | Laporan penuh dalam bahasa owner dengan media/pautan dan footer versi | Report rasmi tersimpan dahulu, kemudian dikirim kepada owner; status sama dengan queue |
+| 9. Dashboard data live | Projek dan langkah seterusnya jelas | Audit sumber data, status lease, empty/error states, Simple/Advanced, uji poll dan mobile | Angka bersamaan state queue; data lapuk tidak kelihatan sebagai live; status chat tidak direka-reka |
+| 10. Keselamatan dan pemulihan data | Data projek selamat | Uji auth HTTP, Origin, credential file, DB backup/restore, delete/rotate dan audit event | Cubaan silang peranan, akses tanpa token, restore dan deletion diuji; tiada secret masuk Git/log |
+| 11. Codex lifecycle | Resume yang boleh dibuktikan | Spike adapter app-server/SDK dengan binding ID thread tepat dan event status | Ujian putus/sambung thread sebenar berjaya; jika gagal, papar reconnect manual dan jangan dakwa auto-resume |
+| 12. Empat host seterusnya | Pilihan host yang jujur | Claude Code, Cursor, Copilot CLI, OpenCode: pasang, pair, panggil tool, uji update | Matriks per-host mencatat versi, transport, ujian positif/negatif dan had; host belum tersedia kekal `unverified` |
+| 13. Kemas kini dan rollback | Versi baharu tidak rosakkan kerja | Semak release, backup DB, migrasi versi, rollback dan restart proses | Upgrade/rollback menggunakan data ujian mengekalkan task dan credential; versi proses dipaparkan jelas |
+| 14. Release candidate | Keluaran boleh dinilai | E2E owner→reviewer→worker→report, aksesibiliti dashboard, dokumen BM/ID/EN, audit akhir | CI hijau, ujian host yang dijanjikan lulus, skor ≥90 berdasarkan rubrik tetap, kemudian tag/release candidate |
+
+## Urutan dan kawalan kerja
+
+- Fasa 1–3 ialah asas pemasangan dan peranan. Fasa 4–8 ialah aliran dua agent. Fasa 9–10 memastikan owner melihat state sebenar dan data selamat. Fasa 11–13 menguji janji universal dan kemas kini. Fasa 14 ialah pintu keluaran.
+- Setiap fasa perlu rekod: baseline, perubahan, ujian, bukti, risiko dan status `PASS`, `FAIL` atau `BLOCKED`. Commit/push hanya selepas ujian lulus; jangan naikkan skor dengan mengubah rubrik.
+- Fasa yang memerlukan akses host atau credential owner sebenar boleh menggunakan data ujian dahulu. Jika ujian host tidak tersedia, tandakan secara jelas; teruskan fasa bebas tanpa mereka-reka keputusan.
+- Jangan pindahkan task v1 ke v2 secara automatik. Import memerlukan reka bentuk migrasi, backup dan persetujuan owner tentang data yang dipindah.
+
+## Rekod pelaksanaan
+
+| Fasa | Status | Bukti semasa | Seterusnya |
+| --- | --- | --- | --- |
+| 1. Asas keluaran dan inventori | PASS | `2.0.0-dev.10` pada enjin dan kedua-dua manifest; servis tempatan melapor versi sama; CI terakhir hijau; batasan host direkod dalam `HOST-SUPPORT.md` | Persediaan plugin kali pertama |
+| 2–14 | BELUM MULA | Mengikut syarat lulus setiap fasa di atas | Jalankan berurutan; tandakan `BLOCKED` hanya jika memerlukan akses host/credential yang belum tersedia |
