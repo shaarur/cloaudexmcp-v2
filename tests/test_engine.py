@@ -227,6 +227,24 @@ class EngineTests(unittest.TestCase):
             engine.restore_database(str(unrelated), str(destination))
         self.assertFalse(destination.exists())
 
+    def test_cancelled_review_deletion_removes_fetch_records(self):
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        image = self.project / 'proof.png'
+        image.write_bytes(base64.b64decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS5sAAAAASUVORK5CYII='))
+        task = engine.create_task(str(self.project), 'Proof', ['Image inspected'], 1)
+        worker = engine.claim_task(str(self.project), task['task_id'], 'worker', 'claude-code')
+        engine.submit_report(str(self.project), task['task_id'], worker['lease_token'], 'Done', 'Checked',
+                             media_paths=['proof.png'])
+        reviewer = engine.claim_task(str(self.project), task['task_id'], 'reviewer', 'codex')
+        media_id = engine.report_preflight(str(self.project), task['task_id'], reviewer['lease_token'])['media'][0]['media_id']
+        engine.get_report_image(str(self.project), task['task_id'], reviewer['lease_token'], media_id)
+        engine.cancel_task(str(self.project), task['task_id'], 'Owner changed plan', True)
+        engine.delete_task(str(self.project), task['task_id'], True)
+        with engine.database() as db:
+            count = db.execute('SELECT COUNT(*) FROM review_fetches WHERE task_id=?', (task['task_id'],)).fetchone()[0]
+        self.assertEqual(count, 0)
+
     def test_plugin_keyring_is_bound_to_one_role(self):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
         reviewer_key = engine.issue_role_token(str(self.project), 'reviewer')['client_token']

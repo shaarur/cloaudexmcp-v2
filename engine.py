@@ -13,7 +13,7 @@ from contextlib import contextmanager, closing
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.14'
+VERSION = '2.0.0-dev.15'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Worker has claimed task',
@@ -875,6 +875,7 @@ def cancel_task(project_path, task_id, reason, owner_confirmed=False):
         if task['status'] in ('PASSED', 'CANCELLED'):
             raise ClaudexError('Task is already resolved')
         db.execute('DELETE FROM leases WHERE task_id=?', (task_id,))
+        db.execute('DELETE FROM review_fetches WHERE task_id=?', (task_id,))
         db.execute('UPDATE tasks SET status=?,updated_at=? WHERE id=?',
                    ('CANCELLED', time.time(), task_id))
         _event(db, project, task_id, 'CANCELLED', {'reason': reason.strip()})
@@ -892,6 +893,7 @@ def delete_task(project_path, task_id, owner_confirmed=False):
         if task['status'] in ('IN_PROGRESS', 'IN_REVIEW'):
             raise ClaudexError('Cannot delete a task with an active lease')
         db.execute('DELETE FROM leases WHERE task_id=?', (task_id,))
+        db.execute('DELETE FROM review_fetches WHERE task_id=?', (task_id,))
         db.execute('DELETE FROM task_events WHERE project=? AND task_id=?', (project, task_id))
         db.execute('DELETE FROM owner_decisions WHERE task_id=?', (task_id,))
         db.execute('DELETE FROM tasks WHERE id=? AND project=?', (task_id, project))
