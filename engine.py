@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.7'
+VERSION = '2.0.0-dev.8'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Coding in progress',
@@ -108,6 +108,22 @@ def database():
     except Exception:
         db.rollback()
         raise
+    finally:
+        db.close()
+
+
+@contextmanager
+def dashboard_database():
+    """Read a committed dashboard snapshot without running schema writes on each poll."""
+    path = DATA / 'queue.sqlite3'
+    if not path.is_file():
+        raise ClaudexError('Claudex database has not been initialized')
+    db = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=5)
+    db.row_factory = sqlite3.Row
+    db.execute('PRAGMA query_only=ON')
+    db.execute('BEGIN')
+    try:
+        yield db
     finally:
         db.close()
 
@@ -279,7 +295,8 @@ def configure_agents(project_path, reviewer, worker, agreed_plan):
                 raise ClaudexError('Project is linked; use change_role or revise_plan after resolving active work')
             version = old['plan_version']
         else:
-            version = 1
+            prior = db.execute('SELECT MAX(version) FROM plan_revisions WHERE project=?', (project,)).fetchone()[0]
+            version = (prior or 0) + 1
             db.execute('INSERT INTO projects VALUES(?,?,?,?,?)',
                        (project, reviewer, worker, agreed_plan, version))
             db.execute('INSERT INTO plan_revisions VALUES(?,?,?,?,?)',
@@ -841,23 +858,17 @@ def project_folder_status(project_path):
 def dashboard_snapshot():
     """Owner-facing summary; do not infer that an agent process is alive from a task state."""
     now = time.time()
-    with database() as db:
+    with dashboard_database() as db:
         projects = [_row(row) for row in db.execute(
             'SELECT path,reviewer,worker,plan_version FROM projects ORDER BY path')]
         task_rows = [_row(row) for row in db.execute(
             'SELECT t.id,t.project,t.title,t.status,t.plan_version,t.updated_at,l.expires_at,l.heartbeat_at '
-            'FROM tasks t LEFT JOIN leases l ON l.task_id=t.id ORDER BY t.created_at DESC')]
+            'FROM tasks t JOIN projects p ON p.path=t.project '
+            'LEFT JOIN leases l ON l.task_id=t.id ORDER BY t.created_at DESC,t.rowid DESC')]
     totals = {'projects': len(projects), 'coding': 0, 'review': 0, 'completed': 0}
     by_project = {}
     for task in task_rows:
         by_project.setdefault(task['project'], []).append(task)
-        active_lease = bool(task['expires_at'] and task['expires_at'] > now)
-        if task['status'] == 'IN_PROGRESS' and active_lease:
-            totals['coding'] += 1
-        elif task['status'] in ('READY_FOR_REVIEW', 'IN_REVIEW'):
-            totals['review'] += 1
-        elif task['status'] == 'PASSED':
-            totals['completed'] += 1
     items = []
     for project in projects:
         tasks = by_project.get(project['path'], [])
@@ -865,6 +876,12 @@ def dashboard_snapshot():
                        tasks[0] if tasks else None)
         lease_expired = bool(current and current['status'] in ('IN_PROGRESS', 'IN_REVIEW')
                              and (not current['expires_at'] or current['expires_at'] <= now))
+        if current and current['status'] == 'IN_PROGRESS' and not lease_expired:
+            totals['coding'] += 1
+        elif current and current['status'] in ('READY_FOR_REVIEW', 'IN_REVIEW'):
+            totals['review'] += 1
+        elif current and current['status'] == 'PASSED':
+            totals['completed'] += 1
         items.append({'name': Path(project['path']).name, 'path': project['path'],
                       'reviewer': project['reviewer'], 'worker': project['worker'],
                       'plan_version': project['plan_version'], 'folder_exists': Path(project['path']).is_dir(),
@@ -877,4 +894,5 @@ def dashboard_snapshot():
                       'lease_expired': lease_expired,
                       'last_seen': current['heartbeat_at'] if current else None,
                       'updated_at': current['updated_at'] if current else None})
-    return {'version': VERSION, 'updated_at': now, 'totals': totals, 'projects': items}
+    return {'version': VERSION, 'updated_at': now, 'totals': totals, 'projects': items,
+            'source': {'database': str(DATA / 'queue.sqlite3'), 'linked_projects': len(projects)}}

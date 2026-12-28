@@ -286,6 +286,34 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(snapshot['projects'][0]['lease_expired'])
         self.assertEqual(snapshot['projects'][0]['status'], 'IN_PROGRESS')
 
+    def test_dashboard_counts_current_linked_projects_not_old_tasks(self):
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        for phase in (1, 2):
+            task = engine.create_task(str(self.project), f'Phase {phase}', ['Works'], phase)
+            worker = engine.claim_task(str(self.project), task['task_id'], 'worker', 'claude-code')
+            engine.submit_report(str(self.project), task['task_id'], worker['lease_token'], 'Done', 'Checked')
+            reviewer = engine.claim_task(str(self.project), task['task_id'], 'reviewer', 'codex')
+            engine.submit_review(str(self.project), task['task_id'], reviewer['lease_token'],
+                                 'PASS', {'Works': 'Inspected'}, owner_report=self.owner_report())
+        snapshot = engine.dashboard_snapshot()
+        self.assertEqual(snapshot['totals']['projects'], 1)
+        self.assertEqual(snapshot['totals']['completed'], 1)
+        self.assertEqual(snapshot['projects'][0]['task_count'], 2)
+        self.assertEqual(snapshot['source']['database'], str(self.data / 'queue.sqlite3'))
+        engine.remove_linking(str(self.project), True)
+        unlinked = engine.dashboard_snapshot()
+        self.assertEqual(unlinked['totals'], {'projects': 0, 'coding': 0, 'review': 0, 'completed': 0})
+        self.assertEqual(unlinked['projects'], [])
+        relink = engine.configure_agents(str(self.project), 'codex', 'claude-code', 'New owner plan')
+        self.assertEqual(relink['plan_version'], 2)
+        self.assertEqual(engine.dashboard_snapshot()['totals']['projects'], 1)
+
+    def test_dashboard_poll_uses_read_only_connection(self):
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        with patch.object(engine, 'database', side_effect=AssertionError('write path used')):
+            snapshot = engine.dashboard_snapshot()
+        self.assertEqual(snapshot['totals']['projects'], 1)
+
     def test_plan_history_and_repair_instruction(self):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Plan one')
         task = engine.create_task(str(self.project), 'Work', ['Works'], 1)
@@ -405,7 +433,26 @@ class EngineTests(unittest.TestCase):
             self.assertEqual(browser.post('/login', json={'token': owner_key},
                                           headers={'Origin': 'https://example.com'}).status_code, 403)
             self.assertEqual(browser.post('/login', json={'token': owner_key}).status_code, 200)
-            self.assertEqual(browser.get('/api/dashboard').json()['version'], engine.VERSION)
+            initial = browser.get('/api/dashboard').json()
+            self.assertEqual(browser.get('/api/dashboard').headers['cache-control'], 'no-store')
+            self.assertEqual(initial['version'], engine.VERSION)
+            self.assertEqual(initial['totals']['projects'], 0)
+            engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+            task = engine.create_task(str(self.project), 'Live task', ['Visible'], 1)
+            updated = browser.get('/api/dashboard').json()
+            self.assertEqual(updated['totals']['projects'], 1)
+            self.assertEqual(updated['projects'][0]['task'], task['task_id'])
+            self.assertEqual(updated['projects'][0]['status'], 'READY')
+            worker = engine.claim_task(str(self.project), task['task_id'], 'worker', 'claude-code')
+            self.assertEqual(browser.get('/api/dashboard').json()['totals']['coding'], 1)
+            engine.submit_report(str(self.project), task['task_id'], worker['lease_token'], 'Done', 'Checked')
+            self.assertEqual(browser.get('/api/dashboard').json()['totals']['review'], 1)
+            reviewer = engine.claim_task(str(self.project), task['task_id'], 'reviewer', 'codex')
+            engine.submit_review(str(self.project), task['task_id'], reviewer['lease_token'],
+                                 'PASS', {'Visible': 'Inspected'}, owner_report=self.owner_report())
+            self.assertEqual(browser.get('/api/dashboard').json()['totals']['completed'], 1)
+            engine.remove_linking(str(self.project), True)
+            self.assertEqual(browser.get('/api/dashboard').json()['totals']['projects'], 0)
             self.assertEqual(browser.post('/logout').status_code, 200)
             self.assertEqual(browser.get('/api/dashboard').status_code, 401)
 

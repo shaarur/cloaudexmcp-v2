@@ -281,7 +281,7 @@ if __name__ == '__main__':
                 engine.authenticate_dashboard_session(request.cookies.get('claudex_session', ''))
             except engine.ClaudexError:
                 return JSONResponse({'error': 'unauthorized'}, status_code=401)
-            return JSONResponse(engine.dashboard_snapshot())
+            return JSONResponse(engine.dashboard_snapshot(), headers={'Cache-Control': 'no-store'})
 
         async def logout(request):
             if not allowed_origin(request):

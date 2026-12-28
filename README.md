@@ -2,7 +2,7 @@
 
 Claudex coordinates an owner, a planner/reviewer, and a coding worker through a local MCP queue. This implementation has its own SQLite data directory. It does not import the v1 database or modify the v1 repository.
 
-**Version:** `2.0.0-dev.7` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.7`.
+**Version:** `2.0.0-dev.8` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.8`.
 
 ## Workflow
 
@@ -11,6 +11,8 @@ Claudex coordinates an owner, a planner/reviewer, and a coding worker through a 
 3. The worker claims the task, renews its 15-minute lease during work, commits code, and submits checks, blockers, and optional image/video paths. Scope questions go to the reviewer through the task report.
 4. The reviewer claims the report, fetches required images, checks each criterion, and records PASS or FAIL. FAIL includes a scoped repair instruction returned on the worker's next claim. A full report in the owner's language is saved with the decision; image links and the evidence folder are included when present.
 5. The dashboard shows project, coding, review and completed-task status. It refreshes every three seconds, with Simple and Advanced views. An expired lease is shown as needing an agent to resume; the server cannot assert that an AI client's chat process is alive.
+
+The v2 dashboard reads only linked v2 projects. Advanced view shows the database path used by the current server. If the dashboard is empty, confirm the project has been linked in v2 and check the displayed data path; tasks on the old v1 dashboard are not imported automatically. See the [dashboard data audit](AUDIT-DASHBOARD-2026-12-28.md).
 
 The guided menu has **Account** (link status, reconnect check, remove link, change role) and **Task** (status, list, delete, project folder status). Version appears below the menu. See [role rules](ROLE_RULES.md) and the [single plugin skill](skills/claudexmcp/SKILL.md).
 
