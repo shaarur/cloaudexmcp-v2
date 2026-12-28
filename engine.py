@@ -13,7 +13,7 @@ from contextlib import contextmanager, closing
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.13'
+VERSION = '2.0.0-dev.14'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Worker has claimed task',
@@ -162,6 +162,9 @@ def restore_database(backup_path, new_data_directory):
     with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as backup:
         if backup.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
             raise ClaudexError('Backup integrity check failed')
+        tables = {row[0] for row in backup.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {'projects', 'tasks', 'access_keys', 'plan_revisions'}.issubset(tables):
+            raise ClaudexError('File is not a Claudex backup')
     target_dir.mkdir(parents=True)
     target = target_dir / 'queue.sqlite3'
     try:

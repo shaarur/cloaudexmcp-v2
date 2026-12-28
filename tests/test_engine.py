@@ -2,6 +2,7 @@ import asyncio
 import base64
 import json
 import os
+import sqlite3
 import socket
 import subprocess
 import sys
@@ -212,6 +213,19 @@ class EngineTests(unittest.TestCase):
             self.assertEqual(engine.get_project_context(str(self.project))['plan'], 'Owner plan')
         with self.assertRaisesRegex(engine.ClaudexError, 'new absolute data directory'):
             engine.restore_database(str(backup), str(restored_data))
+
+    def test_restore_rejects_unrelated_sqlite_database(self):
+        unrelated = Path(self.tmp.name) / 'unrelated.sqlite3'
+        db = sqlite3.connect(unrelated)
+        try:
+            db.execute('CREATE TABLE unrelated (id INTEGER)')
+            db.commit()
+        finally:
+            db.close()
+        destination = Path(self.tmp.name) / 'invalid-restore'
+        with self.assertRaisesRegex(engine.ClaudexError, 'Claudex backup'):
+            engine.restore_database(str(unrelated), str(destination))
+        self.assertFalse(destination.exists())
 
     def test_plugin_keyring_is_bound_to_one_role(self):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')

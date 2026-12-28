@@ -4,7 +4,7 @@ Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `P
 
 ## Asas yang sudah ada
 
-- Enjin MCP tempatan `2.0.0-dev.13`, `stdio` dan Streamable HTTP, SQLite, binding owner/reviewer/worker, task pendek, kriteria beku, lease, review, laporan owner, dan dashboard Simple/Advanced.
+- Enjin MCP tempatan `2.0.0-dev.14`, `stdio` dan Streamable HTTP, SQLite, binding owner/reviewer/worker, task pendek, kriteria beku, lease, review, laporan owner, dan dashboard Simple/Advanced.
 - Plugin Codex dipasang dan `get_server_version` menjawab; pakej plugin terpasang lulus ujian berasingan dengan credential owner/reviewer/worker. Credential host Codex sebenar belum dipair. Lima nama agent boleh dipilih sebagai peranan, tetapi itu belum membuktikan lima host sudah diuji.
 - 23 ujian tempatan lulus; CI Windows/Linux Python 3.10/3.13 lulus pada commit `35f2384`; skor terverifikasi 95/100 untuk teras tempatan. Tiada jaminan chat agent hidup semula selepas proses klien keluar.
 
@@ -58,5 +58,5 @@ Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `P
 | 10. Keselamatan dan pemulihan data | DALAM PROSES | Origin luar ditolak pada `/mcp`; backup SQLite termasuk WAL serta restore ke direktori baharu lulus ujian | Audit credential file, deletion dan event; uji upgrade/rollback menggunakan backup |
 | 11. Codex lifecycle | SPIKE SEPARA | `codex app-server` berjaya `thread/resume` selepas proses dimulakan semula apabila thread ujian telah menerima satu turn | Bina adapter Claudex dan uji sambung semula chat sebenar; thread tanpa rollout tidak boleh di-resume |
 | 12. Empat host seterusnya | BELUM DISAHKAN | CLI Claude Code, Cursor dan OpenCode tiada pada PATH; `copilot.exe` yang ditemui ialah shim VS Code dan CLI sebenar tiada | Pasang dan uji setiap host dengan credential peranan berasingan |
-| 13. Kemas kini dan rollback | SEPARA | Backup SQLite dan restore ke direktori baharu mengekalkan task serta credential dalam ujian; proses MCP terbuka perlu reconnect untuk versi baru | Uji upgrade dan rollback proses/plugin sebenar dengan salinan data |
+| 13. Kemas kini dan rollback | SEPARA | Backup SQLite dan restore ke direktori baharu mengekalkan task serta credential; fail SQLite bukan Claudex ditolak sebelum restore; proses MCP terbuka perlu reconnect untuk versi baru | Uji upgrade dan rollback proses/plugin sebenar dengan salinan data |
 | 14. Release candidate | BELUM MULA | Bergantung pada pairing projek sebenar, ujian host dan kriteria fasa 11–13 | Jangan tag sebelum bukti E2E dan skor ≥90 |
