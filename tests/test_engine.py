@@ -446,6 +446,23 @@ class EngineTests(unittest.TestCase):
         self.assertIn('![shot.png]', result['owner_report_text'])
         self.assertIn('Buka folder bukti', result['owner_report_text'])
 
+    def test_pass_rechecks_media_after_fetch(self):
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        image = self.project / 'shot.png'
+        image.write_bytes(base64.b64decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS5sAAAAASUVORK5CYII='))
+        task = engine.create_task(str(self.project), 'Screen', ['Screenshot checked'], 1)
+        worker = engine.claim_task(str(self.project), task['task_id'], 'worker', 'claude-code')
+        engine.submit_report(str(self.project), task['task_id'], worker['lease_token'],
+                             'Screen ready', 'visual check', media_paths=['shot.png'])
+        reviewer = engine.claim_task(str(self.project), task['task_id'], 'reviewer', 'codex')
+        media_id = engine.report_preflight(str(self.project), task['task_id'], reviewer['lease_token'])['media'][0]['media_id']
+        engine.get_report_image(str(self.project), task['task_id'], reviewer['lease_token'], media_id)
+        image.write_bytes(b'changed')
+        with self.assertRaisesRegex(engine.ClaudexError, 'changed after submission'):
+            engine.submit_review(str(self.project), task['task_id'], reviewer['lease_token'],
+                                 'PASS', {'Screenshot checked': 'Inspected'}, owner_report=self.owner_report())
+
 
 if __name__ == '__main__':
     unittest.main()

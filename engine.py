@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.4'
+VERSION = '2.0.0-dev.5'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Coding in progress',
@@ -459,14 +459,18 @@ def _media_manifest(project, paths):
             raise ClaudexError('Supported report media: PNG, JPEG, WebP, MP4 or WebM')
         if resolved.stat().st_size > (16 if mime.startswith('image/') else 256) * 1024 * 1024:
             raise ClaudexError('Report media exceeds the size limit')
-        hasher = hashlib.sha256()
-        with resolved.open('rb') as stream:
-            for chunk in iter(lambda: stream.read(1024 * 1024), b''):
-                hasher.update(chunk)
-        digest = hasher.hexdigest()
+        digest = _file_digest(resolved)
         manifest.append({'media_id': digest[:12], 'path': str(resolved.relative_to(root)),
                          'mime': mime, 'sha256': digest})
     return manifest
+
+
+def _file_digest(path):
+    hasher = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            hasher.update(chunk)
+    return hasher.hexdigest()
 
 
 def submit_report(project_path, task_id, lease_token, summary, checks, blocker='', media_paths=None):
@@ -587,6 +591,12 @@ def submit_review(project_path, task_id, lease_token, verdict, evidence, repair_
                 (task_id, _digest(lease_token)))}
             if any(item['media_id'] not in fetched for item in media if item['mime'].startswith('image/')):
                 raise ClaudexError('Fetch required report images before PASS')
+            for item in media:
+                path = (Path(project) / item['path']).resolve()
+                if not path.is_relative_to(Path(project)) or not path.is_file():
+                    raise ClaudexError('Report media is missing before PASS')
+                if _file_digest(path) != item['sha256']:
+                    raise ClaudexError('Report media changed after submission')
         owner_text = _render_owner_report(project, task, verdict, owner_report, worker_report.get('media', []))
         review = {'verdict': verdict, 'evidence': evidence, 'repair_instruction': repair_instruction,
                   'owner_report': owner_report, 'owner_report_text': owner_text}
