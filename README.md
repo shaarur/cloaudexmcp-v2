@@ -30,6 +30,8 @@ For a **stdio** plugin host, the bundled MCP config points at a private `credent
 
 Root `plugin.json` and `mcp.json` form a portable Agent Plugin. `.claude-plugin/marketplace.json` is the Claude Code marketplace; `.agents/plugins/marketplace.json` is the Codex local marketplace. Installation in those hosts, credential injection, and updates depend on the host. The manifests do not store credentials.
 
+See the [host support matrix](HOST-SUPPORT.md) for what has been verified and what remains host-specific.
+
 ## Verify
 
 ```powershell

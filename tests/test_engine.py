@@ -221,6 +221,46 @@ class EngineTests(unittest.TestCase):
                     self.assertEqual(json.loads(claim.content[0].text)['status'], 'IN_PROGRESS')
         asyncio.run(inspect())
 
+    def test_full_stdio_handoff_and_owner_report(self):
+        owner_key = engine.bootstrap_owner()
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner approved plan')
+        reviewer_key = engine.issue_role_token(str(self.project), 'reviewer')['client_token']
+        worker_key = engine.issue_role_token(str(self.project), 'worker')['client_token']
+
+        async def call(token, tool, args):
+            params = StdioServerParameters(command=sys.executable,
+                args=['-X', 'utf8', str(ROOT / 'server.py')],
+                env=dict(os.environ, CLAUDEX_V2_DATA=str(self.data), CLAUDEX_V2_TOKEN=token))
+            async with stdio_client(params) as (read, write):
+                async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=15)) as session:
+                    await session.initialize()
+                    result = await session.call_tool(tool, args)
+                    self.assertFalse(result.isError, str(result.content))
+                    return json.loads(result.content[0].text)
+
+        async def journey():
+            base = {'project_path': str(self.project)}
+            task = await call(reviewer_key, 'create_task',
+                              dict(base, title='Full handoff', criteria=['Visible result'], phase=1))
+            task_id = task['task_id']
+            worker = await call(worker_key, 'claim_task', dict(base, task_id=task_id))
+            await call(worker_key, 'heartbeat_task',
+                       dict(base, task_id=task_id, lease_token=worker['lease_token']))
+            await call(worker_key, 'submit_report',
+                       dict(base, task_id=task_id, lease_token=worker['lease_token'],
+                            summary='Implemented', checks='Verified'))
+            reviewer = await call(reviewer_key, 'claim_task', dict(base, task_id=task_id))
+            decision = await call(reviewer_key, 'submit_review',
+                                  dict(base, task_id=task_id, lease_token=reviewer['lease_token'],
+                                       verdict='PASS', evidence={'Visible result': 'Inspected output'},
+                                       owner_report=self.owner_report()))
+            self.assertEqual(decision['status'], 'PASSED')
+            self.assertTrue(decision['owner_report_text'].endswith(
+                f'Powered by ClaudexMcp Version {engine.VERSION}'))
+            saved = await call(owner_key, 'get_owner_report', dict(base, task_id=task_id))
+            self.assertEqual(saved['review']['owner_report_text'], decision['owner_report_text'])
+        asyncio.run(journey())
+
     def test_dashboard_tracks_active_lease_and_standby(self):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
         self.assertEqual(engine.dashboard_snapshot()['projects'][0]['status'], 'STANDBY')

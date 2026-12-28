@@ -1,0 +1,19 @@
+# Host support and verification
+
+The five names are selectable role bindings. That does not imply Claudex can control or resume every host's chat session. All hosts can use the MCP protocol only where their installed version supports stdio or Streamable HTTP and lets the user supply a per-role credential.
+
+| Host | Claudex package path | Verified here | Session recovery |
+| --- | --- | --- | --- |
+| Codex | Local Agent Plugin marketplace `.agents/plugins/marketplace.json` | Plugin installed and version tool connected; installed package exercised with isolated role credentials | Not implemented |
+| Claude Code | Claude marketplace `.claude-plugin/marketplace.json` | Manifest written; CLI absent on this machine | Not implemented |
+| Cursor | Configure local MCP server using `launcher.py` or loopback HTTP | Not tested in host | Not implemented |
+| GitHub Copilot CLI | Configure MCP server where supported by installed version | Not tested in host | Not implemented |
+| OpenCode | Configure MCP server where supported by installed version | Not tested in host | Not implemented |
+
+## Pairing rule
+
+Run `get_server_version` to confirm the active installed version and find the plugin's credential file path. The owner sets the project roles and approved plan, issues one token per role, then pairs each token in its own plugin instance with `admin.py pair-client`. A reviewer instance must not hold a worker or owner token. A worker does not get owner/reviewer tool access. Use an isolated `CLAUDEX_V2_DATA` for testing so production owner plans and tasks remain untouched.
+
+## Honest standby contract
+
+The daemon keeps the task queue and dashboard available. The lease expires after 15 minutes without heartbeat and can be reclaimed by the assigned client. The dashboard shows expired work as needing resume. No host adapter currently guarantees that an exited AI conversation restarts. This is the next implementation gate, beginning with a host that exposes a supported session API.

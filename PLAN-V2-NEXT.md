@@ -6,7 +6,7 @@ Jadikan Claudex v2 pengurus kerja owner → planner/reviewer → coding worker y
 
 ## Keadaan yang telah dibuktikan
 
-- Teras tempatan: 15 ujian lulus; skor rubrik `QUALITY.md` ialah 90/100.
+- Teras tempatan: 15 ujian lulus; skor rubrik `QUALITY.md` ialah 95/100 selepas CI Windows/Linux berjaya.
 - Dashboard gelap Simple/Advanced telah diperiksa pada desktop dan mudah alih.
 - MCP stdio dan HTTP, role token, pelan bersejarah, task pendek, lease, semakan imej, laporan owner, dan keputusan owner tersedia.
 - Windows Scheduled Task dan watchdog pulih selepas proses server ujian dihentikan.
