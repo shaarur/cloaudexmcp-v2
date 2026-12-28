@@ -32,6 +32,8 @@ Root `plugin.json` and `mcp.json` form a portable Agent Plugin. `.claude-plugin/
 
 See the [host support matrix](HOST-SUPPORT.md) for what has been verified and what remains host-specific.
 
+For an existing local Codex marketplace installation, `codex plugin add claudex-mcp-v2@shaarur-claudex` installs the current package version. Start a new Codex session or reconnect the MCP server afterward; an open session can still show the older plugin process version through `get_server_version`.
+
 ## Verify
 
 ```powershell
