@@ -51,7 +51,10 @@ def main():
     folder, exe = runtime()
     if '--doctor' in sys.argv:
         from engine import VERSION
-        print(f'plugin={ROOT} version={VERSION} data={BASE} runtime={folder}')
+        ready = exe.is_file() and (folder / 'ready').is_file()
+        print(f'plugin={ROOT} version={VERSION} data={BASE} runtime={folder} ready={ready}')
+        if not ready:
+            print('Prepare before connecting the MCP client: python launcher.py --prepare')
         return
     with install_lock(BASE / 'runtime' / 'install.lock'):
         if not (folder / 'ready').is_file():
@@ -63,6 +66,11 @@ def main():
                                         stdout=log, stderr=log, timeout=300)
             if result.returncode:
                 raise RuntimeError(f'Cannot install MCP dependency; see {log_file}')
+            with log_file.open('ab') as log:
+                probe = subprocess.run([str(exe), '-c', 'import mcp, starlette, uvicorn'],
+                                       stdout=log, stderr=log, timeout=30)
+            if probe.returncode:
+                raise RuntimeError(f'MCP runtime import failed; see {log_file}')
             (folder / 'ready').write_text('ok', encoding='ascii')
     if '--prepare' in sys.argv:
         print(str(exe))

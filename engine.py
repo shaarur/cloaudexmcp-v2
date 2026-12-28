@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.10'
+VERSION = '2.0.0-dev.11'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Coding in progress',

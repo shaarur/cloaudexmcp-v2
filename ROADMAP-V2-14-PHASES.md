@@ -4,16 +4,16 @@ Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `P
 
 ## Asas yang sudah ada
 
-- Enjin MCP tempatan `2.0.0-dev.10`, `stdio` dan Streamable HTTP, SQLite, binding owner/reviewer/worker, task pendek, kriteria beku, lease, review, laporan owner, dan dashboard Simple/Advanced.
+- Enjin MCP tempatan `2.0.0-dev.11`, `stdio` dan Streamable HTTP, SQLite, binding owner/reviewer/worker, task pendek, kriteria beku, lease, review, laporan owner, dan dashboard Simple/Advanced.
 - Plugin Codex dipasang dan `get_server_version` menjawab; pakej plugin terpasang lulus ujian berasingan dengan credential owner/reviewer/worker. Credential host Codex sebenar belum dipair. Lima nama agent boleh dipilih sebagai peranan, tetapi itu belum membuktikan lima host sudah diuji.
-- 23 ujian tempatan lulus; CI Windows/Linux Python 3.10/3.13 lulus pada commit `34849ff`; skor terverifikasi 95/100 untuk teras tempatan. Tiada jaminan chat agent hidup semula selepas proses klien keluar.
+- 23 ujian tempatan lulus; CI Windows/Linux Python 3.10/3.13 terakhir lulus pada commit `34849ff` sebelum perubahan fasa 2; skor terverifikasi 95/100 untuk teras tempatan. Tiada jaminan chat agent hidup semula selepas proses klien keluar.
 
 ## Keputusan reka bentuk daripada kajian
 
 1. Kekalkan `stdio` untuk plugin setempat dan Streamable HTTP untuk daemon tempatan. Kedua-duanya ialah transport MCP standard. HTTP setempat mesti kekal di loopback, semak Origin dan perlukan credential bagi panggilan terlindung. Jangan tambah sambungan awam sehingga model authorization dan ujian keselamatannya siap. [Spesifikasi transport MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [panduan keselamatan MCP](https://modelcontextprotocol.io/docs/2025-11-25/tutorials/security/security_best_practices).
 2. Plugin mengagihkan MCP dan panduan aliran; queue Claudex kekal sumber rasmi status, keputusan dan bukti. Keupayaan resume chat mesti dibuktikan bagi setiap host. [Dokumentasi rasmi OpenAI tentang MCP plugin](https://developers.openai.com/plugins/concepts/mcp-server), [Codex app-server](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server).
 3. Claude Code menyokong pemasangan plugin melalui marketplace dan mekanisme kemas kini marketplace; kebanyakan marketplace pihak ketiga tidak mengaktifkan auto-update secara lalai. Pengguna perlu tahu versi terpasang dan versi proses berjalan secara berasingan. [Panduan pemasangan Claude Code](https://code.claude.com/docs/en/plugins/install).
-4. OpenCode dan Copilot CLI mempunyai konfigurasi MCP masing-masing. OpenCode boleh meneruskan request sebelum tool server perlahan tersedia; ini penting kerana penyediaan runtime Claudex kali pertama pernah melebihi 30 saat. Sediakan runtime sebelum menyambung, kemudian uji dalam host sebenar. [OpenCode MCP](https://opencode.ai/docs/mcp-servers), [Copilot CLI MCP](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference).
+4. OpenCode dan Copilot CLI mempunyai konfigurasi MCP masing-masing. OpenCode boleh meneruskan request sebelum tool server perlahan tersedia; ini penting kerana penyediaan runtime Claudex kali pertama pernah melebihi 30 saat. Sediakan runtime sebelum menyambung, kemudian uji dalam host sebenar. Hook pemasangan Codex memerlukan kepercayaan pengguna dan tidak tersedia untuk semua saluran plugin, jadi jangan dakwa persediaan automatik tanpa bukti. [OpenCode MCP](https://opencode.ai/docs/mcp-servers), [Copilot CLI MCP](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), [panduan pakej plugin OpenAI](https://developers.openai.com/plugins/build/plugins).
 5. Jangan naik taraf protokol atau SDK hanya kerana ada revisi lebih baharu. Uji rundingan versi dan keserasian klien yang dipilih. MCP task protocol dan resume perbualan host ialah perkara berbeza. [Spesifikasi transport MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [OpenCode MCP](https://opencode.ai/docs/mcp-servers).
 
 ## Fasa pelaksanaan
@@ -46,5 +46,6 @@ Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `P
 
 | Fasa | Status | Bukti semasa | Seterusnya |
 | --- | --- | --- | --- |
-| 1. Asas keluaran dan inventori | PASS | `2.0.0-dev.10` pada enjin dan kedua-dua manifest; servis tempatan melapor versi sama; CI terakhir hijau; batasan host direkod dalam `HOST-SUPPORT.md` | Persediaan plugin kali pertama |
-| 2–14 | BELUM MULA | Mengikut syarat lulus setiap fasa di atas | Jalankan berurutan; tandakan `BLOCKED` hanya jika memerlukan akses host/credential yang belum tersedia |
+| 1. Asas keluaran dan inventori | PASS | `2.0.0-dev.10` pada enjin dan kedua-dua manifest ketika baseline; servis tempatan melapor versi sama; CI hijau; batasan host direkod dalam `HOST-SUPPORT.md` | Persediaan plugin kali pertama |
+| 2. Persediaan plugin kali pertama | DALAM PROSES | `--doctor` melapor ready; `--prepare` mengesahkan import sebelum menanda siap. Ujian data sementara: pemasangan sekitar 40 saat, sambungan MCP selepas itu 1.07 saat | Sahkan aliran pada plugin yang dipasang dalam host sebenar; persediaan tanpa langkah manual belum dibuktikan |
+| 3–14 | BELUM MULA | Mengikut syarat lulus setiap fasa di atas | Jalankan berurutan; tandakan `BLOCKED` hanya jika memerlukan akses host/credential yang belum tersedia |
