@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.9'
+VERSION = '2.0.0-dev.10'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Coding in progress',
@@ -872,8 +872,9 @@ def dashboard_snapshot():
     items = []
     for project in projects:
         tasks = by_project.get(project['path'], [])
-        current = next((task for task in tasks if task['status'] not in ('PASSED', 'CANCELLED')),
-                       tasks[0] if tasks else None)
+        plan_tasks = [task for task in tasks if task['plan_version'] == project['plan_version']]
+        current = next((task for task in plan_tasks if task['status'] not in ('PASSED', 'CANCELLED')),
+                       plan_tasks[0] if plan_tasks else None)
         lease_expired = bool(current and current['status'] in ('IN_PROGRESS', 'IN_REVIEW')
                              and (not current['expires_at'] or current['expires_at'] <= now))
         if current and current['status'] == 'IN_PROGRESS' and not lease_expired:

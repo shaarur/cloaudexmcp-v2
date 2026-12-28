@@ -306,7 +306,22 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(unlinked['projects'], [])
         relink = engine.configure_agents(str(self.project), 'codex', 'claude-code', 'New owner plan')
         self.assertEqual(relink['plan_version'], 2)
-        self.assertEqual(engine.dashboard_snapshot()['totals']['projects'], 1)
+        relinked = engine.dashboard_snapshot()
+        self.assertEqual(relinked['totals']['projects'], 1)
+        self.assertEqual(relinked['totals']['completed'], 0)
+        self.assertEqual(relinked['projects'][0]['status'], 'STANDBY')
+        self.assertEqual(relinked['projects'][0]['task_count'], 2)
+
+    def test_dashboard_standby_after_plan_revision(self):
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'First plan')
+        task = engine.create_task(str(self.project), 'Old task', ['Works'], 1)
+        engine.cancel_task(str(self.project), task['task_id'], 'Owner changed plan', True)
+        engine.revise_plan(str(self.project), 'New plan', 'Owner decision')
+        snapshot = engine.dashboard_snapshot()
+        self.assertEqual(snapshot['projects'][0]['status'], 'STANDBY')
+        self.assertEqual(snapshot['projects'][0]['task_count'], 1)
+        self.assertEqual(snapshot['projects'][0]['plan_version'], 2)
+        self.assertEqual(engine.next_step(str(self.project))['action'], 'create_task')
 
     def test_dashboard_poll_uses_read_only_connection(self):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
