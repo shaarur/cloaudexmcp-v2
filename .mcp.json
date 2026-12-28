@@ -2,7 +2,8 @@
   "mcpServers": {
     "claudex-v2": {
       "command": "python",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/launcher.py"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/launcher.py"],
+      "env": {"CLAUDEX_V2_KEYRING": "${CLAUDE_PLUGIN_DATA}/credentials.json"}
     }
   }
 }

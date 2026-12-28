@@ -5,7 +5,8 @@
       "type": "stdio",
       "command": "python",
       "args": ["${PLUGIN_ROOT}/launcher.py"],
-      "cwd": "${PLUGIN_ROOT}"
+      "cwd": "${PLUGIN_ROOT}",
+      "env": {"CLAUDEX_V2_KEYRING": "${PLUGIN_DATA}/credentials.json"}
     }
   }
 }

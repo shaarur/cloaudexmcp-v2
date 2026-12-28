@@ -1,31 +1,53 @@
 # Claudex MCP v2
 
-An independent, local MCP engine for coordinating an owner, a planner/reviewer, and a coding worker. This repository contains only the new v2 implementation. It does not import the v1 server or read its task database.
+Claudex coordinates an owner, a planner/reviewer, and a coding worker through a local MCP queue. This implementation has its own SQLite data directory. It does not import the v1 database or modify the v1 repository.
 
-**Status:** `2.0.0-dev.1` development checkpoint. The core task and account flow works, but this is not a replacement for the v1 dashboard yet.
+**Version:** `2.0.0-dev.3` (development). The server exposes `get_server_version`; official owner reports end with `Powered by ClaudexMcp Version 2.0.0-dev.3`.
 
-## Current workflow
+## Workflow
 
-1. Link a project and assign its planner/reviewer and coding worker.
-2. The reviewer records the agreed plan and creates a task with frozen acceptance criteria.
-3. The worker claims the task, implements it, and submits a report.
-4. The reviewer claims the submitted task, checks evidence, and records PASS, FAIL, or a blocker. The reviewer reports the result to the owner in the owner's language.
-5. The owner can inspect the simple Account and Task menus. Technical details are available in Advanced task listing.
+1. The owner links a Git project, assigns the reviewer and worker, and saves the approved plan. Binding IDs are `codex`, `claude-code`, `copilot-cli`, `cursor`, and `opencode`. Client integration for each host still needs verification.
+2. The reviewer preserves discussion and decisions in the plan ledger, then creates a short task ID with frozen acceptance criteria.
+3. The worker claims the task, renews its 15-minute lease during work, commits code, and submits checks, blockers, and optional image/video paths. Scope questions go to the reviewer through the task report.
+4. The reviewer claims the report, fetches required images, checks each criterion, and records PASS or FAIL. FAIL includes a scoped repair instruction returned on the worker's next claim. A full report in the owner's language is saved with the decision; image links and the evidence folder are included when present.
+5. The dashboard shows project, coding, review and completed-task status. It refreshes every three seconds, with Simple and Advanced views. An expired lease is shown as needing an agent to resume; the server cannot assert that an AI client's chat process is alive.
 
-The main menu has **Account** and **Task**. The running version appears below the menu. See [ROLE_RULES.md](ROLE_RULES.md) and [the guided menu](skills/claudexmcp/SKILL.md).
+The guided menu has **Account** (link status, reconnect check, remove link, change role) and **Task** (status, list, delete, project folder status). Version appears below the menu. See [role rules](ROLE_RULES.md) and the [single plugin skill](skills/claudexmcp/SKILL.md).
 
-## Run locally
+## Run
 
-Requires Python 3.10 or newer. The launcher creates a separate virtual environment and installs the pinned MCP dependency on first start. Runtime state is stored in `%LOCALAPPDATA%\ClaudexMCP\v2` on Windows (or `~/.local/share/ClaudexMCP/v2` elsewhere). Set `CLAUDEX_V2_DATA` to override it.
+Requires Python 3.10+, Git, and Windows for the optional scheduled task. The launcher makes a private virtual environment from pinned `requirements.txt`. Runtime data defaults to `%LOCALAPPDATA%\ClaudexMCP\v2` on Windows; set `CLAUDEX_V2_DATA` to use another directory. Keep credentials out of Git.
 
 ```powershell
 python launcher.py --doctor
-python tests/test_engine.py
-python launcher.py
+python admin.py bootstrap-owner
+python launcher.py --http
 ```
 
-The root `plugin.json` and `mcp.json` describe the portable Agent Plugin. `.claude-plugin/plugin.json` and `.mcp.json` describe the Claude plugin layout. Host installation and transport reconnect still depend on the client application.
+The bootstrap command prints a one-time owner credential. Save it securely; `python admin.py rotate-owner` recovers a lost credential and ends old dashboard sessions. Visit `http://127.0.0.1:8765/` and enter it to view the dashboard. `/health` reports the running version. On Windows, `powershell -NoProfile -File scripts/install-daemon.ps1 -Port 8765` installs a sign-in task and a one-minute health watchdog. The watchdog restarted the tested server after its process was stopped. It does not restart an exited AI chat session.
+
+For a **stdio** plugin host, the bundled MCP config points at a private `credentials.json` under that host's persistent plugin data directory. Call `get_server_version` in a new client session to see its `credential_file` path. The owner calls `configure_agents`, then `issue_role_token` for each role. Pair each credential locally with `python admin.py pair-client <credential-file> <project-path-or-*> <owner|reviewer|worker>`; the CLI prompts for the secret and never puts it in shell history. Use `*` for the owner credential. A plugin instance holds **one role**, across several projects; use separate client instances for owner, reviewer and worker. Restart/reconnect the MCP client after pairing. A standalone stdio launch can instead use a process-scoped `CLAUDEX_V2_TOKEN`. Never put an owner credential in a global environment shared by worker clients. For **HTTP** hosts, connect to `http://127.0.0.1:8765/mcp` with `Authorization: Bearer <role credential>`. These are local connections only.
+
+Root `plugin.json` and `mcp.json` form a portable Agent Plugin. `.claude-plugin/marketplace.json` is the Claude Code marketplace; `.agents/plugins/marketplace.json` is the Codex local marketplace. Installation in those hosts, credential injection, and updates depend on the host. The manifests do not store credentials.
+
+## Verify
+
+```powershell
+python tests/test_engine.py
+python -m compileall -q engine.py server.py launcher.py admin.py
+```
+
+The tests exercise stdio and HTTP MCP calls, role rejection, plan history, lease recovery, dashboard authentication, and image fetch before PASS. See [quality score](QUALITY.md) for scored evidence and remaining gates.
 
 ## Current limits
 
-The v2 engine does not yet include the dashboard, media evidence review, continuous standby, notification delivery, or a verified installation flow for every agent client. Re-connection in the menu checks a saved project link; it cannot revive a disconnected MCP transport. Version health compares local manifests, not GitHub releases. Keep a working v1 connection until the needed v2 features are implemented and verified.
+- The HTTP server stays available, but no adapter automatically resumes an exited Codex, Claude Code, Cursor, Copilot CLI, or OpenCode conversation. A client must reconnect and reclaim its task after lease expiry.
+- Video files are accepted as evidence paths and hashes; the MCP image fetch tool does not inspect videos. A reviewer must inspect the video separately before asserting evidence.
+- The owner report format is structurally required. Automated checks cannot prove the prose is accurate or actually in the owner's language.
+- Plugin host installation and automatic updates have not been verified in all five clients. Do not replace a working v1 setup solely on this development build.
+
+## Bahasa Melayu / Indonesia
+
+**Melayu:** Claudex menyimpan pelan owner, membahagi kerja kepada reviewer dan coding worker, serta memaparkan status projek pada dashboard. Mulakan dengan `python admin.py bootstrap-owner`, jalankan `python launcher.py --http`, kemudian buka `http://127.0.0.1:8765/`. Reviewer memberi arahan kerja; worker tidak meminta keputusan skop terus daripada owner.
+
+**Indonesia:** Claudex menyimpan rencana pemilik, membagi tugas kepada reviewer dan coding worker, serta menampilkan status proyek pada dashboard. Jalankan `python admin.py bootstrap-owner`, lalu `python launcher.py --http`, dan buka `http://127.0.0.1:8765/`. Reviewer memberikan instruksi kerja; worker mengirim masalah cakupan kepada reviewer.

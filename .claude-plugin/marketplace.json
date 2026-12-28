@@ -1,0 +1,7 @@
+{
+  "name": "shaarur-claudex",
+  "owner": {"name": "shaarur"},
+  "plugins": [
+    {"name": "claudex-mcp-v2", "source": "./"}
+  ]
+}

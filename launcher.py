@@ -50,7 +50,8 @@ def main():
         raise RuntimeError('Python 3.10 or newer is required')
     folder, exe = runtime()
     if '--doctor' in sys.argv:
-        print(f'plugin={ROOT} version=2.0.0-dev.1 data={BASE} runtime={folder}')
+        from engine import VERSION
+        print(f'plugin={ROOT} version={VERSION} data={BASE} runtime={folder}')
         return
     with install_lock(BASE / 'runtime' / 'install.lock'):
         if not (folder / 'ready').is_file():
@@ -63,8 +64,18 @@ def main():
             if result.returncode:
                 raise RuntimeError(f'Cannot install MCP dependency; see {log_file}')
             (folder / 'ready').write_text('ok', encoding='ascii')
+    if '--prepare' in sys.argv:
+        print(str(exe))
+        return
     os.environ['CLAUDEX_V2_DATA'] = str(BASE)
-    os.execv(str(exe), [str(exe), '-X', 'utf8', str(ROOT / 'server.py')])
+    if '--port' in sys.argv:
+        position = sys.argv.index('--port')
+        os.environ['CLAUDEX_V2_PORT'] = str(int(sys.argv[position + 1]))
+    mode = ['--http'] if '--http' in sys.argv else []
+    command = [str(exe), '-X', 'utf8', str(ROOT / 'server.py'), *mode]
+    if os.name == 'nt':
+        raise SystemExit(subprocess.call(command, env=os.environ.copy()))
+    os.execv(str(exe), command)
 
 
 if __name__ == '__main__':
