@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-VERSION = '2.0.0-dev.5'
+VERSION = '2.0.0-dev.6'
 ROOT = Path(__file__).resolve().parent
 AGENTS = {'claude-code', 'codex', 'copilot-cli', 'cursor', 'opencode'}
 STATUS_LABELS = {'READY': 'Ready for coding', 'IN_PROGRESS': 'Coding in progress',
@@ -267,6 +267,8 @@ def configure_agents(project_path, reviewer, worker, agreed_plan):
     project = git_root(project_path)
     if reviewer not in AGENTS or worker not in AGENTS:
         raise ClaudexError('Unsupported agent ID')
+    if reviewer == worker:
+        raise ClaudexError('Reviewer and worker must be different agents')
     if not agreed_plan.strip():
         raise ClaudexError('Agreed owner plan is required')
     with database() as db:
@@ -695,6 +697,9 @@ def change_role(project_path, role, agent):
         binding = db.execute('SELECT * FROM projects WHERE path=?', (project,)).fetchone()
         if not binding:
             raise ClaudexError('Project is not linked')
+        opposite = 'worker' if role == 'reviewer' else 'reviewer'
+        if agent == binding[opposite]:
+            raise ClaudexError('Reviewer and worker must be different agents')
         busy = db.execute("SELECT 1 FROM tasks WHERE project=? AND status IN ('IN_PROGRESS','IN_REVIEW','READY_FOR_REVIEW')",
                           (project,)).fetchone()
         if busy:

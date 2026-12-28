@@ -86,6 +86,13 @@ class EngineTests(unittest.TestCase):
         with self.assertRaisesRegex(engine.ClaudexError, 'unique'):
             engine.create_task(str(self.project), 'Ambiguous', ['Same check', ' Same check '], 1)
 
+    def test_reviewer_and_worker_must_be_distinct(self):
+        with self.assertRaisesRegex(engine.ClaudexError, 'different agents'):
+            engine.configure_agents(str(self.project), 'codex', 'codex', 'Owner plan')
+        engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Owner plan')
+        with self.assertRaisesRegex(engine.ClaudexError, 'different agents'):
+            engine.change_role(str(self.project), 'worker', 'codex')
+
     def test_worker_blocker_goes_to_reviewer(self):
         engine.configure_agents(str(self.project), 'codex', 'claude-code', 'Initial plan')
         task = engine.create_task(str(self.project), 'Auth', ['Manual auth'], 1)
