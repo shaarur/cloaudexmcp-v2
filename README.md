@@ -40,6 +40,8 @@ See the [host support matrix](HOST-SUPPORT.md) for what has been verified and wh
 
 The [14-phase roadmap](ROADMAP-V2-14-PHASES.md) records the next implementation gates and the official sources behind the transport and host decisions.
 
+For a complete demo without installing or logging into four AI host apps, run `python scripts/demo-hosts.py`. It creates temporary Git projects and uses MCP SDK clients for the four host role labels. It verifies role denial, reconnect after client exit, worker report, reviewer PASS, owner-language report, and standby. See the [five-phase demo plan](DEMO-ROADMAP.md). This proves the MCP workflow, not the behavior of the host apps themselves.
+
 For an existing local Codex marketplace installation, `codex plugin add claudex-mcp-v2@shaarur-claudex` installs the current package version. Start a new Codex session or reconnect the MCP server afterward; an open session can still show the older plugin process version through `get_server_version`.
 
 For Claude Code, add this checkout with `claude plugin marketplace add C:\dev\cloaudexmcp-v2`, then run `claude plugin install claudex-mcp-v2@shaarur-claudex`. Confirm the installed version and reconnect Claude Code before trusting the running MCP version.

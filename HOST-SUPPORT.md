@@ -1,5 +1,7 @@
 # Host support and verification
 
+The [standalone demo](DEMO-ROADMAP.md) exercises all four non-Codex host **role labels** through real MCP SDK client calls. It needs none of those apps and proves the server workflow only; the installed host applications retain the verification status below.
+
 The five names are selectable role bindings. That does not imply Claudex can control or resume every host's chat session. All hosts can use the MCP protocol only where their installed version supports stdio or Streamable HTTP and lets the user supply a per-role credential.
 
 | Host | Claudex package path | Verified here | Session recovery |

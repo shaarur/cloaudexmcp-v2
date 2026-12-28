@@ -1,5 +1,7 @@
 # Claudex MCP v2 — roadmap 14 fasa
 
+> Rekod rancangan asal. Untuk skop demo yang owner minta tanpa pemasangan empat aplikasi host, gunakan [pelan lima fasa yang boleh dijalankan sepenuhnya](DEMO-ROADMAP.md). Status di bawah tidak boleh digunakan untuk mendakwa integrasi host sebenar telah lulus.
+
 Disemak 28 Disember 2026. Roadmap ini menggantikan keutamaan empat fasa dalam `PLAN-V2-NEXT.md`. Setiap fasa menghasilkan perubahan kecil yang boleh diuji; fasa berikutnya bermula hanya selepas ujian fasa semasa lulus. Kerja pada v2 tidak memindahkan data atau mengubah repositori v1.
 
 ## Asas yang sudah ada
