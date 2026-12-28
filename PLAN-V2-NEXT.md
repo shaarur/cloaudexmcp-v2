@@ -25,6 +25,8 @@ Jadikan Claudex v2 pengurus kerja owner → planner/reviewer → coding worker y
 2. Bezakan `server online`, `lease aktif`, dan `AI client aktif` pada dashboard. Jangan menyebut coding sedang berjalan jika lease tamat.
 3. Bina adapter resume hanya untuk host yang menyediakan API/CLI sesi rasmi. Mulakan dengan satu host yang boleh diuji; klien lain kekal reconnect manual sehingga bukti tersedia.
 
+Kajian awal adapter: Codex app-server mendokumenkan `thread/resume` dan `turn/start` untuk thread yang disimpan ([dokumen rasmi](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server)); Claude Code mendokumenkan `claude --resume <session-id> --bg` bagi sesi latar ([dokumen rasmi](https://code.claude.com/docs/en/agent-view)). Kedua-duanya memerlukan binding ID sesi yang tepat dan pengesahan keadaan sesi sebelum arahan disambung. Jangan hantar arahan ke sesi yang hanya dipadankan melalui nama projek.
+
 **Syarat siap:** proses server pulih, task tidak hilang, dan task boleh dituntut semula tanpa arahan owner baharu.
 
 ## Fasa 3 — aliran reviewer dan bukti
